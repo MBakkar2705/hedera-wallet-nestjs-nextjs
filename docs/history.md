@@ -4,7 +4,7 @@ The repository started in July 2025 as the backend of a coding challenge. From O
 
 ## 1. The backend (July to September 2025)
 
-The backend answers the backend path of the Deep Tech Academy Hedera Challenge: a minimalist Hedera wallet with NestJS, SQLite, Swagger and Jest. These 8 commits were made without a pull request. The steps as the README described them are kept in [archive/backend-steps.md](archive/backend-steps.md). The ADR [0001](adr/0001-nestjs-as-backend-framework.md), [0002](adr/0002-sqlite-and-typeorm-for-persistence.md), [0003](adr/0003-jest-for-backend-tests.md) (NestJS, SQLite with TypeORM, Jest) were written afterwards and added to the repository on 2026-10-09.
+The backend answers the backend path of the Deep Tech Academy Hedera Challenge: a minimalist Hedera wallet with NestJS, SQLite, Swagger and Jest. These 8 commits were made without a pull request. The steps, the notes on the unit tests and the notes on Swagger, as the README described them, are kept in [archive/backend-steps.md](archive/backend-steps.md) and [archive/unit-tests-and-swagger.md](archive/unit-tests-and-swagger.md). The ADR [0001](adr/0001-nestjs-as-backend-framework.md), [0002](adr/0002-sqlite-and-typeorm-for-persistence.md), [0003](adr/0003-jest-for-backend-tests.md) (NestJS, SQLite with TypeORM, Jest) were written afterwards and added to the repository on 2026-10-09.
 
 | Date | What was done | More |
 |---|---|---|
