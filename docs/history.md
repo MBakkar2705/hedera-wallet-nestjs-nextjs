@@ -6,7 +6,7 @@ The repository started in July 2025 as the backend of a coding challenge. From O
 
 The backend answers the backend path of the Deep Tech Academy Hedera Challenge: a minimalist Hedera wallet with NestJS, SQLite, Swagger and Jest. These 8 commits were made without a pull request.
 
-The steps, the notes on the unit tests and the notes on Swagger are kept in [archive/backend-steps.md](archive/backend-steps.md) and [archive/unit-tests-and-swagger.md](archive/unit-tests-and-swagger.md).
+The steps, the notes on the unit tests and the notes on Swagger are kept in [archive/backend-steps.md](archive/backend-steps.md) and [archive/unit-tests-and-swagger.md](archive/unit-tests-and-swagger.md). The other sections of the README of that time (description, stack, structure, setup, Docker and CI, notes) are kept in [archive/readme-sections.md](archive/readme-sections.md).
 
 ADRs [0001](adr/0001-nestjs-as-backend-framework.md), [0002](adr/0002-sqlite-and-typeorm-for-persistence.md) and [0003](adr/0003-jest-for-backend-tests.md) (NestJS, SQLite with TypeORM, Jest) were written afterwards and added to the repository on 2026-10-09.
 
@@ -53,7 +53,7 @@ Lot 8 tried what the items and the ADRs listed as not tested or not proven, and 
 
 | Lot | Status | What it contains |
 |---|---|---|
-| 9. Documentation | In progress, branch `feature/documentation`, no pull request yet | The README cut down to a short front page, one document per subject, this history and an index of the ADRs. |
+| 9. Documentation | In progress, branch `feature/documentation`, no pull request yet | The README cut down to a short front page, one document per subject (getting started, API, data model, tests, CI, verification, next steps), this history, an index of the ADRs, a licence and a security policy. The earlier sections of the README are kept in `docs/archive/`. |
 | 10. Microservices | Not started, branch `feature/microservices` (indicative) | The last lot of the plan, after the backend evolutions. |
 
 The plan in [backend-evolutions.md](backend-evolutions.md) calls the microservices lot 9. The documentation lot took that number, so the microservices are now lot 10.

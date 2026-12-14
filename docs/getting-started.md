@@ -90,7 +90,9 @@ hedera-wallet-nestjs-nextjs/
 ├── docs/               documentation, ADRs in docs/adr/
 ├── .github/workflows/ci.yml
 ├── CLAUDE.md
+├── LICENSE
 ├── README.md
+├── SECURITY.md
 ├── package.json
 ├── pnpm-lock.yaml
 └── pnpm-workspace.yaml
@@ -107,3 +109,6 @@ hedera-wallet-nestjs-nextjs/
 - [testing.md](testing.md): the tests and how to run them.
 - [ci.md](ci.md): the continuous integration.
 - [verification.md](verification.md): what was checked, how, and what was not tested.
+- [backend-evolutions.md](backend-evolutions.md): the evolutions of the backend, item by item, with how each was checked.
+- [next-steps.md](next-steps.md): the open items and the next lot.
+- [archive/](archive/): the earlier text of the README, kept as a record and not updated.
