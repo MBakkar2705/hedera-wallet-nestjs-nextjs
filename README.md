@@ -51,7 +51,7 @@ Figures observed on 2026-12-14. The commands and the details are in [docs/testin
 - **10 end-to-end tests**, all passed, on a temporary database.
 - **Coverage of the unit tests**: 99.66 % of statements, 97.8 % of branches, 97.29 % of functions and 99.63 % of lines. No minimum is required.
 - **Lint, format check and build** of the backend and the frontend: all ended with exit code 0.
-- **CI**: one workflow, on every push and every pull request. The last run observed, #77 of 2026-11-19 on `main`, succeeded in 53 s.
+- **CI**: one workflow, on every push and every pull request. The last run observed, #83 of 2026-12-14 on `main`, succeeded in 1 min 5 s.
 
 The frontend has no automated test. The design decisions are recorded in the [ADRs](docs/adr/README.md), each with what was proven and what was not.
 
