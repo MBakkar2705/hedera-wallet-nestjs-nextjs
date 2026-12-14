@@ -53,7 +53,7 @@ Lot 8 tried what the items and the ADRs listed as not tested or not proven, and 
 
 | Lot | Status | What it contains |
 |---|---|---|
-| 9. Documentation | In progress, branch `feature/documentation`, no pull request yet | The README cut down to a short front page, one document per subject (getting started, API, data model, tests, CI, verification, next steps), this history, an index of the ADRs, a licence and a security policy. The earlier sections of the README are kept in `docs/archive/`. |
+| 9. Documentation | In review, branch `feature/documentation`, [#13](https://github.com/MBakkar2705/hedera-wallet-nestjs-nextjs/pull/13) | The README cut down to a short front page, one document per subject (getting started, API, data model, tests, CI, verification, next steps), this history, an index of the ADRs, a licence and a security policy. The earlier sections of the README are kept in `docs/archive/`. |
 | 10. Microservices | Not started, branch `feature/microservices` (indicative) | The last lot of the plan, after the backend evolutions. |
 
 The plan in [backend-evolutions.md](backend-evolutions.md) calls the microservices lot 9. The documentation lot took that number, so the microservices are now lot 10.
