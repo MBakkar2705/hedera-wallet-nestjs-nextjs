@@ -1,14 +1,14 @@
-# Index of the ADR
+# Index of the ADRs
 
 An ADR (Architecture Decision Record) is the written record of a design decision: what was chosen, why, which alternatives were rejected and what the choice costs. In this project one is written only for a real decision with alternatives.
 
 Each file follows [0000-template.md](0000-template.md): the status and the date, then the context, the decision, the alternatives considered, the consequences and a verification that separates what was proven from what was not. The body of an ADR is a record: only its status and its dated notes change. The notes are at the top of the file, under the date, and say what changed afterwards.
 
-The 24 ADR are accepted and none has been superseded. Six carry an amendment in their status line: 0004, 0005, 0006, 0007, 0008 and 0014.
+The 24 ADRs are accepted and none has been superseded. Six carry an amendment in their status line: 0004, 0005, 0006, 0007, 0008 and 0014.
 
-The table follows the order of the numbers. The column "Lot" leads to the phase of the project described in [history.md](../history.md).
+The table follows the order of the numbers. The column "In the history" leads to the matching part of [history.md](../history.md).
 
-| ADR | Decision | Lot | Accepted on |
+| ADR | Decision | In the history | Accepted on |
 |---|---|---|---|
 | [0001](0001-nestjs-as-backend-framework.md) | NestJS as the backend framework | [phase 1](../history.md#1-the-backend-july-to-september-2025) | 2026-10-09 |
 | [0002](0002-sqlite-and-typeorm-for-persistence.md) | SQLite and TypeORM for persistence | [phase 1](../history.md#1-the-backend-july-to-september-2025) | 2026-10-09 |
@@ -35,4 +35,4 @@ The table follows the order of the numbers. The column "Lot" leads to the phase 
 | [0023](0023-private-key-read-with-the-type-of-the-account.md) | A private key of 64 hexadecimal characters is read with the type of the account | [lot 7](../history.md#3-the-evolutions-of-the-backend-october-2026) | 2026-10-15 |
 | [0024](0024-decimals-of-the-tokens-from-the-mirror-node.md) | The decimals of the tokens come from the mirror node | [lot 8](../history.md#4-verification-and-security-updates-november-2026) | 2026-11-18 |
 
-The records were renumbered to follow this order. Earlier commit messages use the former numbers: former 0001 is now 0009, 0002 is 0008, 0003 is 0007, 0005 is 0010, 0006 is 0011 and 0007 is 0012. The former 0008 to 0012 were never committed under those numbers. ADR 0004 keeps its number.
+The records are numbered in the order of the project: first the backend, then the frontend and what goes with it. They were renumbered to follow this order. Earlier commit messages use the former numbers: former 0001 is now 0009, 0002 is 0008, 0003 is 0007, 0005 is 0010, 0006 is 0011 and 0007 is 0012. The former 0008 to 0012 were never committed under those numbers. ADR 0004 keeps its number.

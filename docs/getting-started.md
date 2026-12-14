@@ -1,10 +1,10 @@
 # Getting started
 
-How to install, configure and run the wallet on the Hedera testnet. The defaults and the error messages below come from the code (`backend/src/config.ts`, `backend/src/hedera/hedera-client.ts`, `frontend/lib/api.ts`). Use testnet accounts only.
+How to install, configure and run the wallet on the Hedera testnet. Use testnet accounts only.
 
 ## Prerequisites
 
-- **Node.js 22.** It is the version used by the CI (`.github/workflows/ci.yml`) and by the Docker image (`backend/Dockerfile`). No `package.json` of the repository has an `engines` field.
+- **Node.js 22.** It is the version used by the CI (`.github/workflows/ci.yml`) and by the Docker image (`backend/Dockerfile`). The repository does not declare a minimum version.
 - **pnpm 10.11.0**, the version fixed by `packageManager` in the root `package.json`. With Corepack: `corepack enable`.
 - **A Hedera testnet account** for the backend: its account ID and its private key are the operator variables below.
 - **Docker**, only to run the backend in a container.
@@ -28,7 +28,7 @@ The frontend listens on http://localhost:3001.
 
 ## Environment variables
 
-The backend reads `backend/.env` (`dotenv` reads the file from the folder the backend is started from, which is `backend/` with `pnpm run start`). Create it from the template, then fill in your own testnet values:
+The backend reads `backend/.env`. `dotenv` reads the file from the folder where the backend starts. With `pnpm run start`, that is `backend/`. Create it from the template, then fill in your own testnet values:
 
 ```powershell
 copy backend\.env.example backend\.env
@@ -87,7 +87,7 @@ hedera-wallet-nestjs-nextjs/
 │   ├── lib/            calls to the API, active account, check of the key, token amounts
 │   ├── proxy.ts        Content Security Policy with a nonce
 │   └── package.json    and the configuration files of the frontend
-├── docs/               documentation, ADR in docs/adr/
+├── docs/               documentation, ADRs in docs/adr/
 ├── .github/workflows/ci.yml
 ├── CLAUDE.md
 ├── README.md
@@ -101,7 +101,7 @@ hedera-wallet-nestjs-nextjs/
 ## Other documents
 
 - [history.md](history.md): how the project was built, lot by lot.
-- [adr/README.md](adr/README.md): the index of the ADR.
+- [adr/README.md](adr/README.md): the index of the ADRs.
 - [api.md](api.md): the routes, the responses and the errors.
 - [data-model.md](data-model.md): the tables of the local database.
 - [testing.md](testing.md): the tests and how to run them.
