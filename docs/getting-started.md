@@ -106,3 +106,4 @@ hedera-wallet-nestjs-nextjs/
 - [data-model.md](data-model.md): the tables of the local database.
 - [testing.md](testing.md): the tests and how to run them.
 - [ci.md](ci.md): the continuous integration.
+- [verification.md](verification.md): what was checked, how, and what was not tested.

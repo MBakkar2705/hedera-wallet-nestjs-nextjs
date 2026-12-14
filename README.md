@@ -57,7 +57,7 @@ The frontend has no automated test. The design decisions are recorded in the [AD
 
 ## Known limits
 
-What the project does not do or has not proven, by theme. Each point is detailed in [docs/next-steps.md](docs/next-steps.md), in the item of [docs/backend-evolutions.md](docs/backend-evolutions.md) or in the section "Not proven" of the ADR concerned.
+What the project does not do or has not proven, by theme. Each point is detailed in [docs/next-steps.md](docs/next-steps.md), in the item of [docs/backend-evolutions.md](docs/backend-evolutions.md) or in the section "Not proven" of the ADR concerned. What was checked and what was not is in [docs/verification.md](docs/verification.md).
 
 - **Scope**: a demonstration on the Hedera testnet. It must not be used with real funds ([ADR 0009](docs/adr/0009-private-keys-in-the-frontend.md)).
 - **Security**: there is no authentication (item 7): anyone who reaches the API can create tokens paid by the operator account. Private keys travel in request bodies and are typed in a web page, where a script of the page can read them. The backend answers with the header `X-Powered-By: Express` (item 38).
@@ -75,6 +75,7 @@ What the project does not do or has not proven, by theme. Each point is detailed
 - [Data model](docs/data-model.md): the tables of the local database.
 - [Tests](docs/testing.md): the commands, the results and the coverage.
 - [Continuous integration](docs/ci.md): the workflow and the runs observed.
+- [Verification](docs/verification.md): what was checked, where, how and with what result, and what was not tested.
 - [Backend evolutions](docs/backend-evolutions.md): the items of the evolutions of the backend, with how each was checked.
 - [Index of the ADRs](docs/adr/README.md): the design decisions.
 - [History](docs/history.md): how the project was built, lot by lot.
