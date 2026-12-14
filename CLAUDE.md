@@ -45,6 +45,6 @@ Claude writes the code in `backend/`, `frontend/` and `docs/`, after a detailed 
 - A figure has a date and a source. The README announces, `docs/verification.md` proves.
 - A living document does not tell how it was made: no "former README", no "moved from". Only the headers of archived records say where their text comes from.
 - In a result line: no time of day, no "on screenshot". The date of the checks goes in the heading of the section.
-- Each lot: one line in `docs/history.md`, one line in `docs/adr/README.md` if an ADR is added, and the README only if its figures or its limits change.
+- Each lot: one line in `docs/history.md`, one line in `docs/adr/README.md` if an ADR is added, and the README only if its figures or its limits change. Also, in the same commit as the code: `docs/api.md` when a route or a response changes, `docs/data-model.md` when a table changes, `docs/next-steps.md` when an item opens or closes, and the figures of `docs/testing.md` and `docs/ci.md` when the tests or the CI change (run the checks again and write the new date).
 
 These rules apply to new text. Older text keeps its wording.
