@@ -44,12 +44,15 @@ The checks were made on 2026-12-14, on Windows 11 with PowerShell, unless anothe
 | 9.19 | `.env` is ignored by Git | `git check-ignore -v backend/.env` and `git ls-files backend/.env` | Observed. The rule is line 3 of `.gitignore`, and no tracked file has that name. The commands do not open the file. |
 | 9.20 | The pointers to the sections of the README | A script that searches `docs/` (outside `docs/archive/`) and `CLAUDE.md` for lines that name a section the README no longer has | Observed. 3 lines did: the introduction of [backend-evolutions.md](backend-evolutions.md) and the ADRs 0003 and 0007. Each now points to the page that has the text. |
 | 9.21 | The versions and the scripts in `frontend/README.md` | A comparison with `frontend/package.json` | Observed. The file gave Next.js 16.4.0 where `package.json` has 16.4.6, and did not list the scripts `format` and `format:check`. The file now only points to [getting-started.md](getting-started.md#the-frontend). |
+| 9.22 | The CI of the branch | The list of runs in the tab "Actions" of the repository | Observed. Run #78, commit `83b1bfe`, branch `feature/documentation`: success in 55 s. The badge of the README points to `main`. |
+| 9.23 | The README on GitHub | The page of the README on the branch, in a browser | Observed. The badge, the image (2015 x 2012 pixels), the diagram with its 6 boxes, the quick start, the limits and the list of documents show. The 8 links to a heading lead to a heading. |
+| 9.24 | The diagrams and the tables on GitHub | The pages `data-model.md`, `verification.md`, `api.md`, `history.md`, `adr/README.md`, `next-steps.md`, `getting-started.md`, `testing.md` and `ci.md`, in a browser | Observed. The diagram of `data-model.md` shows the 6 tables. The tables of the other pages show as tables, and a script found no raw table markup on 7 of them. |
+| 9.25 | The links on GitHub | A script run in a browser on the 42 Markdown files of commit `83b1bfe`, read from GitHub: the relative links checked against the list of files of the repository, the links to a heading against the headings | Observed. 252 links to a file and 30 links to a heading, none broken, with the case of the names checked. The ids of the headings, as the script computes them, are the same as on 4 pages as GitHub shows them. 3 links were also clicked by hand. |
+| 9.26 | The security pages | The tab "Security and quality" of the repository and the page of `SECURITY.md` on the branch, in a browser, not signed in | Observed. The green button "Report a vulnerability" shows. The page says "No security policy detected", because `SECURITY.md` is not in `main`. The page of `SECURITY.md` shows its text. |
 
 ## Not tested
 
 - The quick start from a clone made from GitHub.
-- The display of the README and of the documents on GitHub: diagrams, tables, image and links.
-- The button "Report a vulnerability", as a visitor sees it. The owner sees "See reported vulnerabilities" instead.
 - The line "Security policy" of the tab "Security and quality", once `SECURITY.md` is in `main`.
 - The cases listed in "Not tested" of [api.md](api.md).
 - A failure of a unit test, of the lint, of the format check, of the end-to-end test or of a frontend step in the CI ([ci.md](ci.md)).
