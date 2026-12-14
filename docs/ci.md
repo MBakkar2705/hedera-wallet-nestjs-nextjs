@@ -22,6 +22,7 @@ The commands are in [testing.md](testing.md), and `ci.yml` is the reference. A f
 
 | Run | What | Result | Observed |
 |---|---|---|---|
+| #83 | Run of 2026-12-14, started by the push of the merge commit `2e1caa3` on `main` (the merge of pull request #13). | Success. 1 min 5 s in all. | 2026-12-14, in the list of runs of the tab "Actions". |
 | #77 | Run of 2026-11-19, started by the push of the merge commit `eefbd54` on `main` (the merge of pull request #12). | Success. 53 s in all, 49 s for the job `test`. One warning: GitHub says that Node.js 20 is deprecated and that the actions that target it are forced to run on Node.js 24. | 2026-12-14, on the page of the run. |
 | #71 | The merge of pull request #10 on `main`. | Success. 1 min 7 s for the job. The runner was Ubuntu 26.04.1 LTS and `setup-node` used Node v22.23.4, found in the cache of the runner. Two annotations: the warning about Node.js 20, and a notice about the label `ubuntu-latest`. | 2026-11-17, in ADR 0006. |
 | #68 | The branch `scratch/ci-red-type`, commit `911e0de`, with a type error on purpose. | Failure in 54 s. The backend tests, lint, format check and end-to-end test passed. `Backend build` failed with `error TS2322` and exit code 1. The three frontend steps did not run. | 2026-10-16, in ADR 0006. |
