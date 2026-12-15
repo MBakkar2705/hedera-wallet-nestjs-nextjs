@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-18
+- Note (2026-12-15): The frontend has a test runner now ([ADR 0025](0025-jest-and-react-testing-library-for-the-frontend-tests.md)). `lib/token-amount.spec.ts` (15 tests) covers the conversion and the line under the amount of the transfer, with 1 decimal, a typed amount with leading zeros and a very large amount, and the page `/tokens` has tests of that line (observed by the author, 2026-12-15). The last item of "Not proven" is still true for the browsers other than Edge. The sentences that say that the frontend has no test runner or no automated test describe the state of 2026-11-18.
 
 ## Context
 

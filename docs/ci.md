@@ -11,10 +11,10 @@ One GitHub Actions workflow, [`.github/workflows/ci.yml`](../.github/workflows/c
 
 ## The steps
 
-The job checks out the repository, sets up pnpm at the version given by `packageManager`, sets up Node.js 22 with the pnpm cache, and runs `pnpm install --frozen-lockfile`. Then it runs eight checks, in this order:
+The job checks out the repository, sets up pnpm at the version given by `packageManager`, sets up Node.js 22 with the pnpm cache, and runs `pnpm install --frozen-lockfile`. Then it runs nine checks, in this order:
 
 1. The backend: unit tests, lint, format check, end-to-end test, build.
-2. The frontend: lint, format check, build.
+2. The frontend: lint, format check, tests, build.
 
 The commands are in [testing.md](testing.md), and `ci.yml` is the reference. A failed step stops the job: the steps after it do not run.
 
@@ -29,10 +29,11 @@ The commands are in [testing.md](testing.md), and `ci.yml` is the reference. A f
 
 ## Limits
 
-- The CI does not build the Docker image and does not deploy. It runs `pnpm test`, not `pnpm test:cov`.
+- The CI does not build the Docker image and does not deploy. It runs `pnpm test` and `pnpm --filter frontend test`, not the `test:cov` commands.
 - `setup-node` uses the Node.js version found in the cache of the runner (`check-latest` is not set). That version can be behind the latest release.
-- The frontend has no test step, because the frontend has no test.
 
 ## Not tested
 
 A failure of a unit test, of the lint, of the format check, of the end-to-end test or of a frontend step: none was provoked on purpose. Only the type error of run #68 was.
+
+The step `Frontend tests` has not run on GitHub yet. The workflow was changed on the branch `feature/frontend-tests`, and no run of it has been seen.

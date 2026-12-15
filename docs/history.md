@@ -54,6 +54,9 @@ Lot 8 tried what the items and the ADRs listed as not tested or not proven, and 
 | Lot | Status | What it contains |
 |---|---|---|
 | 9. Documentation | Merged on 2026-12-14, [#13](https://github.com/MBakkar2705/hedera-wallet-nestjs-nextjs/pull/13) | The README cut down to a short front page, one document per subject (getting started, API, data model, tests, CI, verification, next steps), this history, an index of the ADRs, a licence and a security policy. The earlier sections of the README are kept in `docs/archive/`. |
-| 10. Microservices | Not started, branch `feature/microservices` (indicative) | The last lot of the plan, after the backend evolutions. |
+| 10. Frontend tests | Branch `feature/frontend-tests`, not merged yet | Jest and React Testing Library in the frontend ([ADR 0025](adr/0025-jest-and-react-testing-library-for-the-frontend-tests.md)): 346 tests in 20 suites for the network layer, the check of a private key, the active account and its timer, the shared components, the four pages, the Content Security Policy of the proxy, and the private key kept out of the storage, the URL and the console. Item 35 done (the previous card is cleared before the account ID is checked), the step "Frontend tests" in the CI, and the folder `coverage` ignored by the lint. |
+| 11. Security and authentication | Not started, branch `feature/security` (indicative) | Items 7 and 38. |
+| 12. Docker Compose | Not started, branch `feature/docker-compose` (indicative) | A quick start that starts the backend and the frontend together. |
+| 13. Microservices | Not started, branch `feature/microservices` (indicative) | The last lot of the plan: the split of the backend into services. |
 
-The plan in [backend-evolutions.md](backend-evolutions.md) calls the microservices lot 9. The documentation lot took that number, so the microservices are now lot 10.
+The lots 9 to 13 have the same numbers in the plan of [backend-evolutions.md](backend-evolutions.md#plan-of-the-lots).

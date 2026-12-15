@@ -52,9 +52,49 @@ The checks were made on 2026-12-14, on Windows 11 with PowerShell, unless anothe
 | 9.27 | The merge of the lot | The page of pull request #13 and the list of runs of the tab "Actions" | Observed. 23 commits were merged into `main` by the commit `2e1caa3` on 2026-12-14. The CI run #83 on that commit succeeded in 1 min 5 s. |
 | 9.28 | The README and the security policy on `main` | The home page of the repository and the tab "Security and quality", in a browser, not signed in | Observed. The README shows with its 6 sections and the image, and its 8 links to a heading lead to a heading. The right column lists "Readme", "MIT license" and "Security policy". The tab shows the text of `SECURITY.md` and the green button "Report a vulnerability". |
 
+## Lot 10. Frontend tests
+
+The checks were made on 2026-12-14 and 2026-12-15, on Windows 11 with PowerShell, unless another date is given.
+
+### The behaviour and the figures
+
+| Id | What | Where and how | Result |
+|---|---|---|---|
+| 10.1 | The checks of the frontend | The commands of [testing.md](testing.md), with Node v22.23.4 and pnpm 10.11.0 | Observed (2026-12-15). `pnpm --filter frontend test` ran 20 suites and 346 tests, all passed, in 53.0 s (53.8 s with `--verbose`). The lint printed nothing, `format:check` printed "All matched files use Prettier code style!", and the build listed the same 6 routes and the proxy as before the tests. |
+| 10.2 | The coverage of the frontend | `pnpm --filter frontend test:cov` | Observed. 92.39 % of statements, 96.93 % of branches, 96 % of functions and 92.39 % of lines. Three files are at 0 %: `app/page.tsx`, `components/AppHeader.tsx` and `components/BrandMark.tsx`. Three files have branches that are not covered: the tokens page (95.5 %), the transfer page (94.44 %) and `lib/api.ts` (95 %). The tables are in [testing.md](testing.md). |
+| 10.3 | Item 35, the test seen failing | The test "removes the previous result for an invalid account ID", run before and after the fix of `handleLookup` | Observed. Before the fix: 44 tests passed and 1 failed, because the previous card (`MTK`) was still in the page. After it: all passed, 310 tests in the whole frontend. |
+| 10.4 | The lint and the folder `coverage` | `pnpm --filter frontend lint` after `test:cov` | Observed. Before the change of `frontend/eslint.config.mjs`, the lint printed one warning, `Unused eslint-disable directive (no problems were reported)`, on `coverage/lcov-report/block-navigation.js`, a file that `test:cov` generates (17.1 s). After the change (`coverage/**` in `globalIgnores`, commit `2bcc501`), with the folder still there, it printed nothing (11.5 s). The CI does not run `test:cov`, so it never saw the warning. |
+| 10.5 | A test that exceeded its timeout | A full run of `pnpm --filter frontend test` (2026-12-15), then the test alone and two more full runs | Observed. In one full run, the test `sends no memo when the field only has spaces` of the topics page exceeded the timeout of 5 seconds (264 tests passed out of 265). Alone it took 247 ms, and the two full runs after it passed all 265 tests. The cause was not found. The timeout was raised to 15 seconds (`testTimeout` in `frontend/jest.config.mjs`). |
+| 10.6 | The helper of the leak tests | `frontend/lib/test-utils.spec.tsx`, 15 tests | Observed. All passed. The helper sees a value in `localStorage` (the secret or another one), a value in `sessionStorage`, a cookie, the secret in the URL, the secret in each of the five `console` methods that it watches (`log`, `info`, `warn`, `error`, `debug`) and the secret inside an object given to the console. It does not fail on an object that refers to itself, and it gives the console back when the mocks are restored. |
+| 10.7 | The leak tests of the pages | 5 tests: the accounts page (2), the transfer page (1) and the tokens page (2) | Observed. All passed: a private key typed in a page is not in `localStorage`, `sessionStorage`, the cookies, the URL or the calls to `console`. No page was changed to leak a key, so none of the five tests was seen failing on a real leak. |
+| 10.8 | The Content Security Policy of the proxy | `frontend/proxy.spec.ts`, 16 tests, in Node | Observed. All passed: the header of the response, seven fixed directives (`default-src`, `img-src`, `font-src`, `object-src`, `base-uri`, `form-action`, `frame-ancestors`), the calls allowed to the application and the API only, a new nonce for each request, the same nonce for the scripts and the styles, the policy in the headers of the request, no `eval` and no inline script outside development, only the styles with the nonce outside development, and `eval` and inline styles in development (the tests set `NODE_ENV` with `jest.replaceProperty`). |
+| 10.9 | The check of a private key with the real SDK | `frontend/lib/account-key.spec.ts`, 21 tests, in Node | Observed. All passed with `@hashgraph/sdk` loaded in the Node environment of Jest: a raw Ed25519 key and a raw ECDSA key, the two DER forms, the prefixes `0x` and `0X`, spaces and a line break around the key, the mismatches between a key and the type of the account, and the texts that cannot be read. Nothing is logged for a text that cannot be read. |
+| 10.10 | What the specs need from Jest, Next.js and React | The specs of `lib/` and of the pages | Observed. All passed. `jest.mock` with a factory works under `next/jest`. `fetch` is replaced on `globalThis` in the specs of `lib/`. `NEXT_PUBLIC_API_URL` is read again once the modules are reset (2 tests of `lib/api.spec.ts`). React 19 lets the error of `useActiveAccount` used outside its provider reach the test. |
+| 10.11 | The lockfile of the lot | `git diff --numstat main..HEAD -- pnpm-lock.yaml`, with `main` at `87d6223` | Observed (2026-12-15). 592 lines added and 38 removed, by `pnpm install` after the dev dependencies of the tests were added. |
+| 10.12 | The Node requirements of Vitest and jsdom | The migration guide of Vitest 5 and the `package.json` of jsdom 31.0.1, read by the assistant | Observed (2026-12-15). Vitest 5.0, published on 2026-09-03, needs Vite 6.4.0 or later and Node.js 22.12.0 or later. jsdom 31.0.1 needs Node.js 22.22.2 or later in the line 22, 24.15.0 or later in the line 24, or 26.0.0 or later. Node v22.23.4 meets both. |
+| 10.13 | What the lot changed outside the specs and the documents | `git diff --name-only main..HEAD`, on the commits up to `2bcc501` | Observed (2026-12-15). 20 spec files were added, and 8 other files changed: `.github/workflows/ci.yml`, `frontend/app/accounts/page.tsx` (item 35), `frontend/eslint.config.mjs`, `frontend/jest.config.mjs`, `frontend/jest.setup.ts`, `frontend/lib/test-utils.tsx`, `frontend/package.json` and `pnpm-lock.yaml`. Nothing changed in `backend/`, in the root `package.json` or in `pnpm-workspace.yaml`. |
+
+### The documents
+
+| Id | What | Where and how | Result |
+|---|---|---|---|
+| 10.14 | The links | A script on the 43 Markdown files (`README.md`, `frontend/README.md`, `CLAUDE.md`, `SECURITY.md`, `docs/` and the ADRs): every relative link and every anchor | Observed. 283 links, none broken. |
+| 10.15 | The figures of the README | A script that looks for each figure of the section "What is shown" of the README in [testing.md](testing.md) and [ci.md](ci.md) | Observed. The figures of the README (84 unit tests in 10 suites, 10 end-to-end tests, the four coverage rates of the backend, 346 frontend tests in 20 suites, the four coverage rates of the frontend, run #83 in 1 min 5 s) are in the two documents. |
+| 10.16 | The open items | A script that reads the 39 items of [backend-evolutions.md](backend-evolutions.md) and the tables of [next-steps.md](next-steps.md) | Observed. The 11 items of next-steps.md (6, 7, 8, 14, 23, 33, 34, 36, 37, 38 and 39) are the items that are neither Done nor closed without code (item 12 is closed without code). Item 35 is Done and item 39 is Open. |
+| 10.17 | The index of the ADRs | A script that lists `docs/adr/` and reads [adr/README.md](adr/README.md) | Observed. The folder holds the 25 ADRs and the template, and the index lists the 25. No file is missing. |
+| 10.18 | The tests and the documents hold no key | A script that looks for 64 hexadecimal characters or more, the DER headers of a private key and PEM blocks in the 45 files of the specs, the helper, the Jest files and the files changed in this lot; `git ls-files frontend` for a file named `.env` | Observed. No match. No `.env` file is tracked in `frontend/`. The command lists names only and does not open any file. |
+
 ## Not tested
 
 - The quick start from a clone made from GitHub.
 - The cases listed in "Not tested" of [api.md](api.md).
 - A failure of a unit test, of the lint, of the format check, of the end-to-end test or of a frontend step in the CI ([ci.md](ci.md)).
-- The frontend has no automated test ([testing.md](testing.md)).
+- The step `Frontend tests` of the CI: it has not run on GitHub yet ([ci.md](ci.md)).
+- A real leak of a private key in a page: the five leak tests of the pages were not seen failing (10.7).
+- The browser build of the SDK under Jest: the tests load the Node build only. The check of the text typed as a key, which comes before the call to the SDK, is tested.
+- The frontend in a real browser: the layout, the CSS and the contrast of the colours (item 36) are not covered by the tests.
+- The half of item 35 about a truncated account ID, which cannot be fixed, and item 39, which was read in the code and not run.
+- The cause of the timeout seen once in a full run (10.5).
+- The warnings about peer dependencies of `@hashgraph/sdk` (`bn.js`, `react-native`, `protobufjs`) that `pnpm install` printed on 2026-12-14, after Jest was added: whether they were there before was not checked.
+- The 592 lines added to `pnpm-lock.yaml`: they were not read one by one (10.11).
+- Vitest: it was not tried ([ADR 0025](adr/0025-jest-and-react-testing-library-for-the-frontend-tests.md)).

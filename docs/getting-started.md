@@ -53,7 +53,7 @@ The observations made on these variables (commands, dates, results) are in items
 
 The frontend is a Next.js application in `frontend/`, a member of the pnpm workspace ([ADR 0008](adr/0008-frontend-integration-in-the-repository.md), [ADR 0012](adr/0012-backend-and-frontend-in-sibling-folders.md)). It has four screens: `/accounts`, `/transfer`, `/tokens` and `/topics`.
 
-Scripts of `frontend/package.json`: `dev` (port 3001), `build`, `start` (port 3001), `lint`, `format` and `format:check`. There is no test script for the frontend.
+Scripts of `frontend/package.json`: `dev` (port 3001), `build`, `start` (port 3001), `lint`, `format`, `format:check`, `test` and `test:cov`. The tests are described in [testing.md](testing.md).
 
 - **Active account.** The user activates an account (account ID and private key) on `/accounts`. It is held in memory only: never in `localStorage`, `sessionStorage`, cookies, URLs or logs ([ADR 0009](adr/0009-private-keys-in-the-frontend.md), [ADR 0010](adr/0010-active-account-in-memory.md)). On activation, the page checks in the browser that the private key belongs to the account, and the key is not sent ([ADR 0019](adr/0019-check-of-the-account-and-its-key-at-activation.md)).
 - **Content Security Policy.** Every page carries a policy with a new nonce for each request, set in `frontend/proxy.ts` ([ADR 0020](adr/0020-content-security-policy-with-a-nonce.md)).
