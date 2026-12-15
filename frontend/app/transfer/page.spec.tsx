@@ -7,6 +7,7 @@ import {
   fill,
   renderWithAccount,
   TEST_ACCOUNT,
+  watchLeaks,
   type User,
 } from "@/lib/test-utils";
 import TransferPage from "./page";
@@ -50,6 +51,7 @@ async function send(user: User, recipient: string, amount?: string) {
 
 afterEach(() => {
   jest.resetAllMocks();
+  jest.restoreAllMocks();
 });
 
 describe("TransferPage", () => {
@@ -172,6 +174,18 @@ describe("TransferPage", () => {
       expect(screen.getByText("Transaction ID")).toBeInTheDocument();
       expect(screen.getByText(RESULT.transactionId)).toBeInTheDocument();
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("keeps the key out of the storages and the console", async () => {
+      transferHbarMock.mockResolvedValue(RESULT);
+      const leaks = watchLeaks();
+      const user = userEvent.setup();
+      renderPage();
+
+      await send(user, "0.0.7");
+      await screen.findByText("Status: SUCCESS");
+
+      leaks.expectNoLeak(TEST_ACCOUNT.privateKey);
     });
 
     it("disables the button while the transfer is sent", async () => {

@@ -16,6 +16,7 @@ import {
   getPanel,
   renderWithAccount,
   TEST_ACCOUNT,
+  watchLeaks,
   type User,
 } from "@/lib/test-utils";
 import AccountsPage from "./page";
@@ -132,6 +133,7 @@ beforeEach(() => {
 
 afterEach(() => {
   jest.resetAllMocks();
+  jest.restoreAllMocks();
 });
 
 describe("AccountsPage", () => {
@@ -601,6 +603,43 @@ describe("AccountsPage", () => {
       expect(field).toHaveAttribute("autocapitalize", "off");
       expect(field).toHaveAttribute("autocorrect", "off");
       expect(field).toHaveAttribute("spellcheck", "false");
+    });
+  });
+
+  describe("the private key", () => {
+    it("stays out of the storages and the console when used", async () => {
+      const leaks = watchLeaks();
+      const user = userEvent.setup();
+      renderPage();
+
+      await useAccount(user, "0.0.5", TEST_ACCOUNT.privateKey);
+
+      await waitFor(() =>
+        expect(onAccount).toHaveBeenLastCalledWith({
+          accountId: "0.0.5",
+          privateKey: TEST_ACCOUNT.privateKey,
+        }),
+      );
+      leaks.expectNoLeak(TEST_ACCOUNT.privateKey);
+    });
+
+    it("stays out of the storages for a new account too", async () => {
+      createAccountMock.mockResolvedValue(CREATED);
+      const leaks = watchLeaks();
+      const user = userEvent.setup();
+      renderPage();
+      await createWith(user);
+      await createPanel().findByText(/created with/);
+
+      await user.click(
+        createPanel().getByRole("button", { name: "Use this account" }),
+      );
+
+      expect(onAccount).toHaveBeenLastCalledWith({
+        accountId: "0.0.800",
+        privateKey: CREATED.privateKey,
+      });
+      leaks.expectNoLeak(CREATED.privateKey);
     });
   });
 });

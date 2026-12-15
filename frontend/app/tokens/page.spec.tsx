@@ -20,6 +20,7 @@ import {
   getPanel,
   renderWithAccount,
   TEST_ACCOUNT,
+  watchLeaks,
   type User,
 } from "@/lib/test-utils";
 import TokensPage from "./page";
@@ -194,6 +195,7 @@ beforeEach(() => {
 
 afterEach(() => {
   jest.resetAllMocks();
+  jest.restoreAllMocks();
 });
 
 describe("TokensPage", () => {
@@ -549,6 +551,18 @@ describe("TokensPage", () => {
       expect(getAccountMock).toHaveBeenLastCalledWith("0.0.5");
     });
 
+    it("keeps the key out of the storages and the console", async () => {
+      associateTokenMock.mockResolvedValue(ASSOCIATED);
+      const leaks = watchLeaks();
+      const user = userEvent.setup();
+      await renderPage(TEST_ACCOUNT);
+
+      await associate(user, "0.0.3000");
+      await associatePanel().findByText("Status: SUCCESS");
+
+      leaks.expectNoLeak(TEST_ACCOUNT.privateKey);
+    });
+
     it("disables the button while the account is associated", async () => {
       const request = deferred<AssociateTokenResult>();
       associateTokenMock.mockReturnValue(request.promise);
@@ -709,6 +723,18 @@ describe("TokensPage", () => {
       await transfer(user, "0.0.7", "0.0.3000", "150");
 
       await waitFor(() => expect(getAccountMock).toHaveBeenCalledTimes(2));
+    });
+
+    it("keeps the key out of the storages and the console", async () => {
+      transferTokenMock.mockResolvedValue(TRANSFERRED);
+      const leaks = watchLeaks();
+      const user = userEvent.setup();
+      await renderPage(TEST_ACCOUNT);
+
+      await transfer(user, "0.0.7", "0.0.3000", "150");
+      await transferPanel().findByText("Status: SUCCESS");
+
+      leaks.expectNoLeak(TEST_ACCOUNT.privateKey);
     });
 
     it("disables the button while the tokens are sent", async () => {

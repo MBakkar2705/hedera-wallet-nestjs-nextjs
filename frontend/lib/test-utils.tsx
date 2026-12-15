@@ -1,3 +1,4 @@
+import { inspect } from "node:util";
 import { useEffect, type ReactElement } from "react";
 import { render, screen } from "@testing-library/react";
 import type userEvent from "@testing-library/user-event";
@@ -63,4 +64,28 @@ export function deferred<T>() {
     reject = rej;
   });
   return { promise, resolve, reject };
+}
+
+const CONSOLE_METHODS = ["log", "info", "warn", "error", "debug"] as const;
+
+// Watches the places where a secret must never go: the storages, the cookies,
+// the URL and the console. Call it before the action to check, and
+// expectNoLeak after it. The calls to the console are kept, not printed.
+export function watchLeaks() {
+  const href = window.location.href;
+  const spies: jest.SpyInstance[] = CONSOLE_METHODS.map((method) =>
+    jest.spyOn(console, method).mockImplementation(() => undefined),
+  );
+
+  return {
+    expectNoLeak(secret: string) {
+      expect(window.localStorage).toHaveLength(0);
+      expect(window.sessionStorage).toHaveLength(0);
+      expect(document.cookie).toBe("");
+      expect(window.location.href).toBe(href);
+      expect(window.location.href).not.toContain(secret);
+      const logged = spies.map((spy) => inspect(spy.mock.calls, { depth: 6 }));
+      expect(logged.join("\n")).not.toContain(secret);
+    },
+  };
 }
