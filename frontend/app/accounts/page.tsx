@@ -70,6 +70,11 @@ export default function AccountsPage() {
   async function handleLookup(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
+    // The result of the previous search must not stay under a new answer,
+    // including the answer for an ID that is not valid.
+    setLookupError(null);
+    setInfo(null);
+
     const accountId = accountIdInput.trim();
     if (!ACCOUNT_ID_PATTERN.test(accountId)) {
       setLookupError("Enter an account ID like 0.0.123456.");
@@ -77,8 +82,6 @@ export default function AccountsPage() {
     }
 
     setLookingUp(true);
-    setLookupError(null);
-    setInfo(null);
     try {
       setInfo(await getAccount(accountId));
     } catch (error) {

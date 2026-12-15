@@ -395,6 +395,20 @@ describe("AccountsPage", () => {
       expect(lookupPanel().queryByText("MTK")).not.toBeInTheDocument();
     });
 
+    it("removes the previous result for an invalid account ID", async () => {
+      const user = userEvent.setup();
+      renderPage();
+      await lookUp(user, "0.0.5");
+      await lookupPanel().findByText("MTK");
+
+      await lookUp(user, "abc");
+
+      expect(lookupPanel().getByRole("alert")).toHaveTextContent(ID_ERROR);
+      expect(lookupPanel().queryByText("MTK")).not.toBeInTheDocument();
+      expect(lookupPanel().queryByText("10 HBAR")).not.toBeInTheDocument();
+      expect(getAccountMock).toHaveBeenCalledTimes(1);
+    });
+
     it("disables the button while the account is searched", async () => {
       const request = deferred<AccountInfo>();
       getAccountMock.mockReturnValue(request.promise);
