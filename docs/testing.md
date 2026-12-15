@@ -134,4 +134,3 @@ No spec loads the first three files. The table of the report lists only the file
 - No test runs in a real browser: the layout, the CSS, the contrast of the colours and the browser build of the SDK are not covered by the frontend tests.
 - Three frontend files have no test: `app/page.tsx`, `components/AppHeader.tsx` and `components/BrandMark.tsx`.
 - No test compares what the frontend sends with what the backend accepts: each side is tested on its own.
-- The step `Frontend tests` of the CI: it has not been seen in a run yet ([ci.md](ci.md)).

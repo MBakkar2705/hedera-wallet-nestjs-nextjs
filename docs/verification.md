@@ -78,18 +78,23 @@ The checks were made on 2026-12-14 and 2026-12-15, on Windows 11 with PowerShell
 
 | Id | What | Where and how | Result |
 |---|---|---|---|
-| 10.14 | The links | A script on the 43 Markdown files (`README.md`, `frontend/README.md`, `CLAUDE.md`, `SECURITY.md`, `docs/` and the ADRs): every relative link and every anchor | Observed. 283 links, none broken. |
-| 10.15 | The figures of the README | A script that looks for each figure of the section "What is shown" of the README in [testing.md](testing.md) and [ci.md](ci.md) | Observed. The figures of the README (84 unit tests in 10 suites, 10 end-to-end tests, the four coverage rates of the backend, 346 frontend tests in 20 suites, the four coverage rates of the frontend, run #83 in 1 min 5 s) are in the two documents. |
+| 10.14 | The links | A script on the 43 Markdown files (`README.md`, `frontend/README.md`, `CLAUDE.md`, `SECURITY.md`, `docs/` and the ADRs): every relative link and every anchor | Observed. 284 links, none broken. |
+| 10.15 | The figures of the README | A script that looks for each figure of the section "What is shown" of the README in [testing.md](testing.md) | Observed. The figures of the README (84 tests in 10 suites, 10 end-to-end tests, the four coverage rates of the backend, 346 frontend tests in 20 suites, the four coverage rates of the frontend) are in testing.md. The README gives no number of run: it points to the badge and to [ci.md](ci.md). |
 | 10.16 | The open items | A script that reads the 39 items of [backend-evolutions.md](backend-evolutions.md) and the tables of [next-steps.md](next-steps.md) | Observed. The 11 items of next-steps.md (6, 7, 8, 14, 23, 33, 34, 36, 37, 38 and 39) are the items that are neither Done nor closed without code (item 12 is closed without code). Item 35 is Done and item 39 is Open. |
 | 10.17 | The index of the ADRs | A script that lists `docs/adr/` and reads [adr/README.md](adr/README.md) | Observed. The folder holds the 25 ADRs and the template, and the index lists the 25. No file is missing. |
 | 10.18 | The tests and the documents hold no key | A script that looks for 64 hexadecimal characters or more, the DER headers of a private key and PEM blocks in the 45 files of the specs, the helper, the Jest files and the files changed in this lot; `git ls-files frontend` for a file named `.env` | Observed. No match. No `.env` file is tracked in `frontend/`. The command lists names only and does not open any file. |
+
+### The CI
+
+| Id | What | Where and how | Result |
+|---|---|---|---|
+| 10.19 | The runs of the CI for this lot | The list of runs of the workflow and the pages of runs #87, #88 and #89 on GitHub, not signed in, in the built-in browser; screenshots of the author for the steps and the log of `setup-node` of run #89 and for the step `Frontend tests` of run #87 | Observed (2026-12-15). Run #87 (push of `daa78c2`, the first run of the branch `feature/frontend-tests`), run #88 (pull request #15 opened) and run #89 (push of the merge `3259444` on `main`) succeeded, in 59 s, 1 min 2 s and 1 min 31 s. The step `Frontend tests` took 8 s in run #87 (20 suites, 346 tests passed) and 13 s in run #89. Each run has one warning, about Node.js 20. Run #89 used Node v22.23.5. No failing frontend test was provoked. |
 
 ## Not tested
 
 - The quick start from a clone made from GitHub.
 - The cases listed in "Not tested" of [api.md](api.md).
 - A failure of a unit test, of the lint, of the format check, of the end-to-end test or of a frontend step in the CI ([ci.md](ci.md)).
-- The step `Frontend tests` of the CI: it has not run on GitHub yet ([ci.md](ci.md)).
 - A real leak of a private key in a page: the five leak tests of the pages were not seen failing (10.7).
 - The browser build of the SDK under Jest: the tests load the Node build only. The check of the text typed as a key, which comes before the call to the SDK, is tested.
 - The frontend in a real browser: the layout, the CSS and the contrast of the colours (item 36) are not covered by the tests.

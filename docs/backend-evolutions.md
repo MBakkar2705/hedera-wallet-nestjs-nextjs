@@ -58,7 +58,7 @@ The items are made in lots, one branch, one pull request and one merge per lot. 
 | 8 | Verification | Try the checks that the items and the ADRs list as not tested or not proven, and record what each one shows | 2, 3, 5, 9, 10, 16, 19, 24, 25 (their "Not tested" parts), 21, 22, 23 | `feature/verification` (items 21, 22 and 30 done in the first part; the second part is `feature/verification-part-2`: items 3 and 32 done, items 33 to 38 open) |
 | 8b | Security updates | Dependencies updated after an audit: Next.js 16.4.6, the backend dependencies inside their ranges, an override of protobufjs, and a CI status badge in the README | 31 | `feature/security-updates` |
 | 9 | Documentation | The README cut down to a short front page, one document per subject, a history, an index of the ADRs, a licence and a security policy | | `feature/documentation` (done) |
-| 10 | Frontend tests | Jest and React Testing Library in the frontend, a step in the CI, and the fix of the lookup form | 35 | `feature/frontend-tests` |
+| 10 | Frontend tests | Jest and React Testing Library in the frontend, a step in the CI, and the fix of the lookup form | 35 | `feature/frontend-tests` (done) |
 | 11 | Security and authentication | Authentication, and what the API tells about itself | 7, 38 | `feature/security` |
 | 12 | Docker Compose | A quick start that starts the backend and the frontend together | | `feature/docker-compose` |
 | 13 | Microservices | Last, after the other lots | | `feature/microservices` |
