@@ -4,6 +4,7 @@
 - Date: 2026-10-09
 - Note (2026-11-18): The third item of "Not proven" is no longer current: the end-to-end test runs and its 10 tests pass (observed by the author, 2026-10-16, and in the step `Backend e2e tests` of the CI runs #68 and #71; item 11).
 - Note (2026-12-14): The README no longer has the sections "Unit Testing" named in "Verification". Their text is kept in [../archive/unit-tests-and-swagger.md](../archive/unit-tests-and-swagger.md), and the results of the tests are in [../testing.md](../testing.md).
+- Note (2026-12-15): The frontend tests use Jest too, with React Testing Library ([ADR 0025](0025-jest-and-react-testing-library-for-the-frontend-tests.md)). This record is about the backend and is unchanged.
 
 ## Context
 

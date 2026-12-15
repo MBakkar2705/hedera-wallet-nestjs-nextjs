@@ -4,6 +4,7 @@
 - Date: 2026-10-08
 - Note (2026-10-09): written while the frontend was being added; it has four screens now (see ADR 0010 and ADR 0011). The `src/` paths below are `backend/src/` since ADR 0012.
 - Note (2026-10-15): The backend no longer stores the private key of the account that it creates: the column `privateKey` of the table `accounts` was removed, and `POST /accounts` still returns the key once (ADR 0022). The backend still receives a key in the body of the requests that sign; since the same date it reads a key of 64 hexadecimal characters with the type of the account (ADR 0023).
+- Note (2026-12-15): Tests of the frontend now check that a private key typed in a page is not in `localStorage`, `sessionStorage`, the cookies, the URL or the calls to `console`: 2 tests on the accounts page, 1 on the transfer page and 2 on the tokens page, all passed (observed by the author, 2026-12-15, [ADR 0025](0025-jest-and-react-testing-library-for-the-frontend-tests.md)). They run in jsdom with the network layer replaced by mocks, not in a real browser, and none was seen failing on a real leak in a page.
 
 ## Context
 

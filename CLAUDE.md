@@ -19,7 +19,7 @@ Claude writes the code in `backend/`, `frontend/` and `docs/`, after a detailed 
 - Lint: `pnpm --filter frontend lint`
 - Format check: `pnpm --filter frontend format:check` (`pnpm --filter frontend format` rewrites the files)
 - Build: `pnpm --filter frontend build`
-- There is no frontend test script yet.
+- Test: `pnpm --filter frontend test` (20 suites, 346 tests; all must pass). `pnpm --filter frontend test:cov` adds a coverage report.
 
 ## Rules
 
@@ -28,7 +28,7 @@ Claude writes the code in `backend/`, `frontend/` and `docs/`, after a detailed 
 - Some backend endpoints take a private key in the request body (Hedera testnet demo only). In the frontend, keys stay in page memory only: never in `localStorage`, `sessionStorage`, cookies, URLs or logs.
 - Before writing any file, give me a detailed plan: the files to change, what changes in each, why, and which tests are affected. Write only the files named in the plan I approved. After writing, show the diff and explain each choice.
 - Do not modify `.github/`, the root `package.json` or `pnpm-workspace.yaml` unless I explicitly ask, naming the file. `pnpm-lock.yaml` changes only through `pnpm install` when a dependency is added, and Claude tells me.
-- Backend: run `pnpm test` at the repo root after any change that touches the backend, and report the result. Frontend: after any change in `frontend/`, run `pnpm --filter frontend lint`, `pnpm --filter frontend format:check` and `pnpm --filter frontend build`, and report the result.
+- Backend: run `pnpm test` at the repo root after any change that touches the backend, and report the result. Frontend: after any change in `frontend/`, run `pnpm --filter frontend test`, `pnpm --filter frontend lint`, `pnpm --filter frontend format:check` and `pnpm --filter frontend build`, and report the result.
 - When a change alters an API response shape, update the tests, Swagger, `docs/api.md` and the frontend in the same lot.
 - Documentation: the code and the documents concerned (the README, `docs/` and the ADRs) go in one commit. Update the documentation only after my tests: a "Proven" list contains only what was observed. Create an ADR only for a real decision with alternatives. The body of an ADR is a record: only its status and notes change.
 - Never say something works unless it was run and observed. Say what was not verified.
