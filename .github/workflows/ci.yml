@@ -48,5 +48,8 @@ jobs:
       - name: Frontend format check
         run: pnpm --filter frontend format:check
 
+      - name: Frontend tests
+        run: pnpm --filter frontend test
+
       - name: Frontend build
         run: pnpm --filter frontend build
