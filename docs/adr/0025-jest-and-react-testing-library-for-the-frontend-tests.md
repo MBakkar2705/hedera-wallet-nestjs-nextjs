@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-15
+- Note (2026-12-15): The lot was merged by pull request #15 (merge commit `3259444`). The step `Frontend tests` ran on GitHub in runs #87, #88 and #89 and succeeded each time. In run #89 it took 13 s, with Node v22.23.5 ([ci.md](../ci.md), observed by the author in screenshots and by the assistant on the pages of the runs, 2026-12-15). So the first item of "Not proven" is now observed. The second item stays: a failing frontend test turning the CI red was not provoked.
 
 ## Context
 
