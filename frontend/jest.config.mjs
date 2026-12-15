@@ -17,6 +17,7 @@ const config = {
     "app/**/page.tsx",
     "proxy.ts",
     "!**/*.spec.{ts,tsx}",
+    "!lib/test-utils.tsx",
   ],
 };
 

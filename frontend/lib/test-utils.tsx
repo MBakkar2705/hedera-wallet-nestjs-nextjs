@@ -1,0 +1,66 @@
+import { useEffect, type ReactElement } from "react";
+import { render, screen } from "@testing-library/react";
+import type userEvent from "@testing-library/user-event";
+import {
+  ActiveAccountProvider,
+  useActiveAccount,
+  type ActiveAccount,
+} from "@/lib/active-account";
+
+// Helpers shared by the specs of the pages. This file is not part of the
+// application: only specs import it.
+
+export type User = ReturnType<typeof userEvent.setup>;
+
+// A fake account. The key is a placeholder, not a real key.
+export const TEST_ACCOUNT: ActiveAccount = {
+  accountId: "0.0.5",
+  privateKey: "not-a-real-private-key",
+};
+
+// Activates an account as soon as it is shown.
+function Activate({ account }: { account: ActiveAccount }) {
+  const { activate } = useActiveAccount();
+  useEffect(() => {
+    activate(account);
+  }, [activate, account]);
+  return null;
+}
+
+// Renders a page inside the real ActiveAccountProvider, with an active
+// account when one is given.
+export function renderWithAccount(ui: ReactElement, account?: ActiveAccount) {
+  return render(
+    <ActiveAccountProvider>
+      {account && <Activate account={account} />}
+      {ui}
+    </ActiveAccountProvider>,
+  );
+}
+
+// The section of a page (a Panel) that has this title. Two panels of a page
+// can have fields with the same label, so a test looks inside one panel.
+export function getPanel(title: string): HTMLElement {
+  const heading = screen.getByRole("heading", { name: title });
+  const section = heading.closest("section");
+  if (!section) throw new Error(`No panel has the title "${title}".`);
+  return section;
+}
+
+// Replaces the text of a field, even when the field already has a value.
+export async function fill(user: User, field: HTMLElement, text: string) {
+  await user.clear(field);
+  if (text !== "") await user.type(field, text);
+}
+
+// A promise that the test settles by hand, to look at a page while its
+// request is still pending.
+export function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
