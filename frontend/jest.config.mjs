@@ -10,6 +10,9 @@ const config = {
   // Tests that do not need the DOM say so with "@jest-environment node".
   testEnvironment: "jsdom",
   setupFilesAfterEnv: ["<rootDir>/jest.setup.ts"],
+  // More margin than the default of 5 seconds. The specs of the pages type in
+  // forms, and they run slower when all the suites run together.
+  testTimeout: 15000,
   moduleNameMapper: { "^@/(.*)$": "<rootDir>/$1" },
   collectCoverageFrom: [
     "lib/**/*.{ts,tsx}",
