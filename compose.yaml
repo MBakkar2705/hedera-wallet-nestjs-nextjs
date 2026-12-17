@@ -1,0 +1,54 @@
+# Local demo stack: starts the backend and the frontend with one command.
+#   docker compose up --build
+# For the Hedera testnet and local use only. Do not deploy as is: no
+# authentication (item 7 of docs/backend-evolutions.md), the frontend runs
+# with "next start" over HTTP, and the ports are published on this machine only.
+# No secret is written here: create backend/.env first (see
+# docs/getting-started.md). Compose reads it with env_file.
+
+name: hedera-wallet
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    # Same as "docker run --init": without it Ctrl+C does not stop the container.
+    init: true
+    env_file:
+      - backend/.env
+    # These values win over the ones of backend/.env.
+    environment:
+      PORT: "3000"
+      CORS_ORIGIN: http://localhost:3001
+      DATABASE_PATH: /data/hedera-wallet.db
+    volumes:
+      - wallet-data:/data
+    ports:
+      - "127.0.0.1:3000:3000"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        # The address the browser uses to reach the backend.
+        NEXT_PUBLIC_API_URL: http://localhost:3000
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3001:3001"
+
+volumes:
+  wallet-data:

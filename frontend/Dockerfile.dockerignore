@@ -1,0 +1,26 @@
+# Used when frontend/Dockerfile is built (BuildKit reads the file named after
+# the Dockerfile, next to it). The build context is the repository root, and
+# the root .dockerignore, written for the backend image, excludes frontend/.
+
+# Dependencies and build output are produced inside the image
+**/node_modules
+**/.next
+**/coverage
+
+# Secrets and local data must never enter the build context
+**/.env
+**/.env.*
+**/*.db
+
+# Not needed to build or run the frontend
+.git
+.github
+backend
+docs
+**/*.md
+.idea
+.vscode
+.DS_Store
+frontend/Dockerfile
+frontend/Dockerfile.dockerignore
+.dockerignore
