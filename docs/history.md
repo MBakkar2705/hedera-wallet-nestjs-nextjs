@@ -55,7 +55,7 @@ Lot 8 tried what the items and the ADRs listed as not tested or not proven, and 
 |---|---|---|
 | 9. Documentation | Merged on 2026-12-14, [#13](https://github.com/MBakkar2705/hedera-wallet-nestjs-nextjs/pull/13) | The README cut down to a short front page, one document per subject (getting started, API, data model, tests, CI, verification, next steps), this history, an index of the ADRs, a licence and a security policy. The earlier sections of the README are kept in `docs/archive/`. |
 | 10. Frontend tests | Merged on 2026-12-15, [#15](https://github.com/MBakkar2705/hedera-wallet-nestjs-nextjs/pull/15) | Jest and React Testing Library in the frontend ([ADR 0025](adr/0025-jest-and-react-testing-library-for-the-frontend-tests.md)): 346 tests in 20 suites for the network layer, the check of a private key, the active account and its timer, the shared components, the four pages, the Content Security Policy of the proxy, and the private key kept out of the storage, the URL and the console. Item 35 done (the previous card is cleared before the account ID is checked), the step "Frontend tests" in the CI, and the folder `coverage` ignored by the lint. |
-| 11. Docker Compose | In progress, branch `feature/docker-compose`, see [section 6](#6-docker-compose-december-2026) | A quick start that starts the backend and the frontend together. |
+| 11. Docker Compose | Merged on 2026-12-17, [#17](https://github.com/MBakkar2705/hedera-wallet-nestjs-nextjs/pull/17), see [section 6](#6-docker-compose-december-2026) | A quick start that starts the backend and the frontend together. |
 | 12. Security and authentication | Not started, branch `feature/security` (indicative) | Items 7 and 38. |
 | 13. Microservices | Not started, branch `feature/microservices` (indicative) | The last lot of the plan: the split of the backend into services. |
 
@@ -67,4 +67,4 @@ Lot 11 adds one command that starts the backend and the frontend together.
 
 | Lot | Pull request | Merged | What was done | More |
 |---|---|---|---|---|
-| 11. Docker Compose | Not opened yet | Not merged yet | `compose.yaml` with two services, a `Dockerfile` for the frontend, a named volume for the database, the two ports published on `127.0.0.1`, a health check of the backend, and a second job `docker` in the CI that builds the two images. | Items 40 and 41 opened; ADR [0026](adr/0026-docker-compose.md); note in [0005](adr/0005-docker-image-for-the-backend.md) |
+| 11. Docker Compose | [#17](https://github.com/MBakkar2705/hedera-wallet-nestjs-nextjs/pull/17) | 2026-12-17 | `compose.yaml` with two services, a `Dockerfile` for the frontend, a named volume for the database, the two ports published on `127.0.0.1`, a health check of the backend, and a second job `docker` in the CI that builds the two images. | Items 40 and 41 opened; ADR [0026](adr/0026-docker-compose.md); note in [0005](adr/0005-docker-image-for-the-backend.md) |
