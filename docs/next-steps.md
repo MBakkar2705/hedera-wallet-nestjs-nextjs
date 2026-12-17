@@ -4,15 +4,15 @@ What is left to do. Each open item is described in [backend-evolutions.md](backe
 
 ## Next lots
 
-The plan of the lots is in [backend-evolutions.md](backend-evolutions.md#plan-of-the-lots). None of the three lots below is started, and their branch names are indicative.
+The plan of the lots is in [backend-evolutions.md](backend-evolutions.md#plan-of-the-lots). Lot 11 is in progress ([history.md](history.md#6-docker-compose-december-2026)); the two lots after it are not started. Their branch names are indicative.
 
-- **Lot 11: security and authentication** (`feature/security`). Items 7 and 38.
-- **Lot 12: Docker Compose** (`feature/docker-compose`). A quick start that starts the backend and the frontend together. Today the repository has a Dockerfile for the backend only ([getting-started.md](getting-started.md#run-the-backend-in-a-container)). It has no compose file and no Dockerfile for the frontend.
+- **Lot 11: Docker Compose** (`feature/docker-compose`, in progress). A quick start that starts the backend and the frontend together: `compose.yaml`, a `Dockerfile` for the frontend and a second job in the CI that builds the two images ([getting-started.md](getting-started.md#run-the-application-with-docker-compose)). The pull request is not opened yet.
+- **Lot 12: security and authentication** (`feature/security`). Items 7 and 38, and items 40 and 41 (the CI that starts the stack, the images pinned by digest).
 - **Lot 13: microservices** (`feature/microservices`). The last lot of the plan: the split of the backend into services.
 
 ## Open items
 
-Eleven items are open. The number is the number of the item in `backend-evolutions.md`. "Not planned" means that the plan leaves the item out for now: it needs a product decision, a heavier change, or a closer look first.
+Thirteen items are open. The number is the number of the item in `backend-evolutions.md`. "Not planned" means that the plan leaves the item out for now: it needs a product decision, a heavier change, or a closer look first.
 
 ### API
 
@@ -28,8 +28,8 @@ Eleven items are open. The number is the number of the item in `backend-evolutio
 
 | Item | In short | Plan |
 |---|---|---|
-| 7 | There is no authentication. Anyone who reaches the API can create tokens paid by the operator account, and private keys travel in request bodies. | Lot 11 |
-| 38 | The backend answers with the header `X-Powered-By: Express`. | Lot 11 |
+| 7 | There is no authentication. Anyone who reaches the API can create tokens paid by the operator account, and private keys travel in request bodies. | Lot 12 |
+| 38 | The backend answers with the header `X-Powered-By: Express`. | Lot 12 |
 
 ### Frontend
 
@@ -44,3 +44,10 @@ Eleven items are open. The number is the number of the item in `backend-evolutio
 | Item | In short | Plan |
 |---|---|---|
 | 34 | The private keys of the threshold test account were not kept. The association and the token transfer for a threshold account stay untested. | Open |
+
+### Docker and CI
+
+| Item | In short | Plan |
+|---|---|---|
+| 40 | The CI builds the two images and does not start the stack. | Lot 12 |
+| 41 | The base images are not pinned by digest and nothing updates them. | Lot 12 |

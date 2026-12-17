@@ -29,7 +29,7 @@ flowchart LR
     A -->|decimals of the tokens| M[Mirror node]
 ```
 
-The numbers are the default ports. Technologies: NestJS, TypeScript, `@hashgraph/sdk`, TypeORM with SQLite, Jest, React Testing Library, Next.js, React, Tailwind CSS, a pnpm workspace, Docker for the backend and GitHub Actions.
+The numbers are the default ports. Technologies: NestJS, TypeScript, `@hashgraph/sdk`, TypeORM with SQLite, Jest, React Testing Library, Next.js, React, Tailwind CSS, a pnpm workspace, Docker and Docker Compose, and GitHub Actions.
 
 ## Quick start
 
@@ -41,7 +41,7 @@ You need Node.js 22, pnpm 10.11.0 (with Corepack: `corepack enable`) and a Heder
 4. Start the backend: `pnpm run start`. It listens on http://localhost:3000 and Swagger is on `/api`.
 5. In a second terminal, start the frontend: `pnpm --filter frontend dev`, then open http://localhost:3001.
 
-Tried on Windows 11 with PowerShell. The CI runs the checks on Linux, but it does not run the application against the testnet. The variables, Docker and the layout of the repository: [docs/getting-started.md](docs/getting-started.md).
+Tried on Windows 11 with PowerShell. The CI runs the checks on Linux, but it does not run the application against the testnet. The variables, Docker, Docker Compose (the backend and the frontend in containers) and the layout of the repository: [docs/getting-started.md](docs/getting-started.md).
 
 ## What is shown
 
@@ -52,7 +52,7 @@ Figures observed on 2026-12-14 (the backend) and on 2026-12-15 (the frontend). T
 - **Coverage of the unit tests**: 99.66 % of statements, 97.8 % of branches, 97.29 % of functions and 99.63 % of lines. No minimum is required.
 - **346 frontend tests** in 20 suites, all passed. Coverage of the files of the report: 92.39 % of statements, 96.93 % of branches, 96 % of functions and 92.39 % of lines. Three files have no test.
 - **Lint, format check and build** of the backend and the frontend: all ended with exit code 0.
-- **CI**: one workflow, on every push and every pull request. The state of `main` is the badge at the top. The runs observed are in [docs/ci.md](docs/ci.md).
+- **CI**: one workflow with two jobs (the tests, and the build of the two Docker images), on every push and every pull request. The state of `main` is the badge at the top. The runs observed are in [docs/ci.md](docs/ci.md).
 
 The design decisions are recorded in the [ADRs](docs/adr/README.md), each with what was proven and what was not.
 
@@ -66,12 +66,12 @@ What the project does not do or has not proven, by theme. Each point is detailed
 - **API**: the treasury of a new token is always the operator account, an HBAR transfer needs at least 1 HBAR, and tokens are created with 0 decimals (items 6 and 8). A token transfer takes the smallest unit of the token (item 33). The messages of a topic come from the local database only (item 14). The decimals of the tokens come from the public mirror node. When it cannot be read, `decimals` and `amount` are `null` ([ADR 0024](docs/adr/0024-decimals-of-the-tokens-from-the-mirror-node.md)).
 - **Data**: the SQLite file is local. At startup TypeORM creates the missing tables (`synchronize: true`), and there is no migration ([ADR 0021](docs/adr/0021-explicit-table-names-and-a-new-database.md)).
 - **Interface**: a truncated account ID is sent and can show another account (item 35). After a successful transfer, a form that fails its checks keeps the previous result on the page (item 39, read in the code and not run). In dark mode, 4 elements of `/topics` fail the contrast audit of Lighthouse (2026-11-19). The form fields have no `id` or `name` (items 36 and 37).
-- **Tests and CI**: the association and the token transfer of a threshold account were not tried (item 34). The CI does not build the Docker image and does not deploy. A failure of a test, of the lint or of the format check was not provoked on purpose. The frontend tests run in jsdom, not in a browser, and three files have no test.
-- **Docker**: only the backend has a Dockerfile. There is no Docker Compose file.
+- **Tests and CI**: the association and the token transfer of a threshold account were not tried (item 34). The CI builds the two Docker images but does not start them, and does not deploy. A failure of a test, of the lint or of the format check was not provoked on purpose. The frontend tests run in jsdom, not in a browser, and three files have no test.
+- **Docker**: `compose.yaml` starts the backend and the frontend, on the testnet, as a demonstration. The CI does not start the stack (item 40) and the base images are not pinned by digest (item 41).
 
 ## Documentation
 
-- [Getting started](docs/getting-started.md): install, variables, frontend, Docker and layout of the repository.
+- [Getting started](docs/getting-started.md): install, variables, frontend, Docker, Docker Compose and layout of the repository.
 - [API](docs/api.md): the 11 routes, the responses, the errors and the requests that were run.
 - [Data model](docs/data-model.md): the tables of the local database.
 - [Tests](docs/testing.md): the commands, the results and the coverage.

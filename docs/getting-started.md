@@ -4,10 +4,10 @@ How to install, configure and run the wallet on the Hedera testnet. Use testnet 
 
 ## Prerequisites
 
-- **Node.js 22.** It is the version used by the CI (`.github/workflows/ci.yml`) and by the Docker image (`backend/Dockerfile`). The repository does not declare a minimum version.
+- **Node.js 22.** It is the version used by the CI (`.github/workflows/ci.yml`) and by the Docker images (`backend/Dockerfile` and `frontend/Dockerfile`). The repository does not declare a minimum version.
 - **pnpm 10.11.0**, the version fixed by `packageManager` in the root `package.json`. With Corepack: `corepack enable`.
 - **A Hedera testnet account** for the backend: its account ID and its private key are the operator variables below.
-- **Docker**, only to run the backend in a container.
+- **Docker**, with the `docker compose` command, only to run the backend and the frontend in containers.
 
 ## Install and run
 
@@ -45,7 +45,7 @@ copy backend\.env.example backend\.env
 
 If `HEDERA_ACCOUNT_ID` or `HEDERA_PRIVATE_KEY` is missing or empty, the application stops at startup with `Missing environment variable(s): ` followed by the names of the missing ones. `OPERATOR_ID` and `OPERATOR_KEY`, read before [ADR 0017](adr/0017-one-operator-account-and-one-shared-hedera-client.md), are no longer read: an older `.env` can keep them.
 
-The frontend has one variable, `NEXT_PUBLIC_API_URL`, with the default `http://localhost:3000`. It is read in one place, `frontend/lib/api.ts`. A `NEXT_PUBLIC_` variable is readable by any visitor of the site: only the address of the API goes there, never a secret. It has to be set when `PORT` is changed.
+The frontend has one variable, `NEXT_PUBLIC_API_URL`, with the default `http://localhost:3000`. It is read in one place, `frontend/lib/api.ts`. A `NEXT_PUBLIC_` variable is readable by any visitor of the site: only the address of the API goes there, never a secret. It has to be set when `PORT` is changed. In the Docker image, it is the build argument of the same name ([ADR 0026](adr/0026-docker-compose.md)).
 
 The observations made on these variables (commands, dates, results) are in items 9 and 10 of [backend-evolutions.md](backend-evolutions.md) and in the notes of [ADR 0017](adr/0017-one-operator-account-and-one-shared-hedera-client.md). The choice of the variables is in [ADR 0007](adr/0007-environment-variables.md).
 
@@ -60,6 +60,23 @@ Scripts of `frontend/package.json`: `dev` (port 3001), `build`, `start` (port 30
 - **Design.** Tailwind with local components, no UI library ([ADR 0011](adr/0011-design-system-tailwind-local-components.md)).
 - **CORS.** The backend allows a single origin, `CORS_ORIGIN`. A page served from another origin cannot read the answers of the API.
 - **API address.** It is defined only in `frontend/lib/api.ts`, and no code is imported between `frontend/` and `backend/src/`.
+
+## Run the application with Docker Compose
+
+Create `backend/.env` first (see "Environment variables"). Then, from the root of the repository:
+
+```powershell
+docker compose build
+docker compose up -d
+```
+
+The first build took 1040.9 s with no cache (observed, 2026-12-16). The backend listens on http://localhost:3000 and the frontend on http://localhost:3001. Both ports are bound to `127.0.0.1`. `compose.yaml` sets `PORT`, `CORS_ORIGIN` and `DATABASE_PATH` for the backend container, and the frontend runs in production mode (`next start`), not in development mode.
+
+The database is in the named volume `wallet-data`. `docker compose down` stops and removes the containers and keeps the volume. `docker compose down -v` also deletes the volume, so the local database is lost.
+
+The frontend calls the API at the address given to the build argument `NEXT_PUBLIC_API_URL` (`http://localhost:3000` in `compose.yaml`). Changing it means building the frontend image again.
+
+`compose.yaml` is for a local demo on the testnet: there is no authentication, and the private keys go in request bodies (item 7 of [backend-evolutions.md](backend-evolutions.md)). The choices are in [ADR 0026](adr/0026-docker-compose.md) and the observations in [verification.md](verification.md).
 
 ## Run the backend in a container
 
@@ -86,9 +103,12 @@ hedera-wallet-nestjs-nextjs/
 │   ├── components/
 │   ├── lib/            calls to the API, active account, check of the key, token amounts
 │   ├── proxy.ts        Content Security Policy with a nonce
+│   ├── Dockerfile
+│   ├── Dockerfile.dockerignore
 │   └── package.json    and the configuration files of the frontend
 ├── docs/               documentation, ADRs in docs/adr/
 ├── .github/workflows/ci.yml
+├── compose.yaml
 ├── CLAUDE.md
 ├── LICENSE
 ├── README.md

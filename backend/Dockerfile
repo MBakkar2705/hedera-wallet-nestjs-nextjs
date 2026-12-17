@@ -48,6 +48,8 @@ COPY --from=build --chown=node:node /app/backend/dist ./dist
 COPY --chown=node:node backend/package.json ./
 # The app writes hedera-wallet.db into the working directory
 RUN chown node:node /app/backend
+# Folder for the database when a volume is mounted there (see compose.yaml)
+RUN mkdir /data && chown node:node /data
 USER node
 EXPOSE 3000
 # Hedera credentials are provided at runtime,

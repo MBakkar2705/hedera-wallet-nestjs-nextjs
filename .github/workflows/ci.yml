@@ -53,3 +53,21 @@ jobs:
 
       - name: Frontend build
         run: pnpm --filter frontend build
+
+  # Builds the two images of compose.yaml. Nothing is pushed or started here.
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Docker version
+        run: docker --version
+
+      - name: Backend image build
+        run: docker build -f backend/Dockerfile -t hedera-wallet-backend .
+
+      - name: Frontend image build
+        run: docker build -f frontend/Dockerfile -t hedera-wallet-frontend .
+
+      - name: Images
+        run: docker image ls
