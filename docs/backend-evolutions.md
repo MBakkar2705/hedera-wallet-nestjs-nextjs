@@ -61,6 +61,6 @@ The items are made in lots, one branch, one pull request and one merge per lot. 
 | 8b | Security updates | Dependencies updated after an audit: Next.js 16.4.6, the backend dependencies inside their ranges, an override of protobufjs, and a CI status badge in the README | 31 | `feature/security-updates` |
 | 9 | Documentation | The README cut down to a short front page, one document per subject, a history, an index of the ADRs, a licence and a security policy | | `feature/documentation` (done) |
 | 10 | Frontend tests | Jest and React Testing Library in the frontend, a step in the CI, and the fix of the lookup form | 35 | `feature/frontend-tests` (done) |
-| 11 | Docker Compose | A quick start that starts the backend and the frontend together: `compose.yaml`, a `Dockerfile` for the frontend, a named volume for the database, and a second job in the CI that builds the two images | | `feature/docker-compose` (items 40 and 41 opened) |
+| 11 | Docker Compose | A quick start that starts the backend and the frontend together: `compose.yaml`, a `Dockerfile` for the frontend, a named volume for the database, and a second job in the CI that builds the two images | | `feature/docker-compose` (done; items 40 and 41 opened) |
 | 12 | Security and authentication | Authentication, and what the API tells about itself | 7, 38, 40, 41 | `feature/security` |
 | 13 | Microservices | Last, after the other lots | | `feature/microservices` |

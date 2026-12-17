@@ -4,9 +4,8 @@ What is left to do. Each open item is described in [backend-evolutions.md](backe
 
 ## Next lots
 
-The plan of the lots is in [backend-evolutions.md](backend-evolutions.md#plan-of-the-lots). Lot 11 is in progress ([history.md](history.md#6-docker-compose-december-2026)); the two lots after it are not started. Their branch names are indicative.
+The plan of the lots is in [backend-evolutions.md](backend-evolutions.md#plan-of-the-lots). Lot 11, Docker Compose, is made ([history.md](history.md#6-docker-compose-december-2026)). Neither of the two lots below is started, and their branch names are indicative.
 
-- **Lot 11: Docker Compose** (`feature/docker-compose`, in progress). A quick start that starts the backend and the frontend together: `compose.yaml`, a `Dockerfile` for the frontend and a second job in the CI that builds the two images ([getting-started.md](getting-started.md#run-the-application-with-docker-compose)). The pull request is not opened yet.
 - **Lot 12: security and authentication** (`feature/security`). Items 7 and 38, and items 40 and 41 (the CI that starts the stack, the images pinned by digest).
 - **Lot 13: microservices** (`feature/microservices`). The last lot of the plan: the split of the backend into services.
 
