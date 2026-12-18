@@ -1,0 +1,118 @@
+# Threat model
+
+This document lists what the wallet protects, who can act on it, where the trust changes and which threats follow. It is written before the security lot (lot 12) so that the decisions of that lot answer a written list of threats. It is a draft of 2026-12-18 and is revised as the lot advances.
+
+The application is a demonstration on the Hedera testnet. The balances have no real value. The model is written as if they had, because the point of the lot is the design, not the amounts.
+
+## Legend
+
+- **Observed**: run or seen, on the date given.
+- **From the code**: read in the code or in a file, and not run.
+- **Not tested**: neither run nor seen.
+
+Each threat has an id (T1, T2, and so on) so that the ADR and the lots can point to it.
+
+Each threat also has a status: **Open** (nothing done yet), **In progress** (the lot that handles it is under way), **Mitigated** (handled and checked, with the date and the check in the cell of the current state) or **Accepted** (known, not handled, and recorded as such in an ADR). All the threats are Open on 2026-12-18.
+
+## Scope
+
+In scope: the backend (`backend/`), the frontend (`frontend/`), `compose.yaml`, the two Dockerfiles, the CI workflow, and the two services the lot adds (an identity provider and a key vault).
+
+Out of scope, with no decision taken on them: use on the mainnet, TLS in front of the application, backups of the data, and threats on the Hedera network itself.
+
+## Assets
+
+| Asset | Where it is today | Why it matters |
+|---|---|---|
+| Operator private key | `HEDERA_PRIVATE_KEY` in `backend/.env`, then in the memory of the backend process (`backend/src/hedera/hedera-client.ts`, from the code) | Whoever holds it spends the operator balance and signs for the operator |
+| Operator balance | The operator account | Pays every transaction fee, every paid query and the initial balance of each new account |
+| Private keys of the accounts | In request bodies and in page memory only (ADR 0009); the key of a new account is returned once and not stored (ADR 0022) | Whoever holds one moves the funds and the tokens of that account |
+| Local database | SQLite file, volume `wallet-data` (ADR 0026) | Holds the public data of the accounts, the tokens and the topic messages. It holds no private key |
+| Secrets of the new services | Not yet existing | The administrator access of the identity provider and the unseal material and tokens of the vault |
+| Supply chain | Docker base images, npm packages, GitHub Actions | A compromised component runs with the privileges of the application or of the CI |
+
+## Actors
+
+- **Anonymous client**: anyone who can reach the backend port. Today every route accepts it.
+- **Reader**: a signed-in user with the role `reader` (decision of lot 12).
+- **Writer**: a signed-in user with the role `writer`.
+- **Malicious or compromised writer**: a valid writer account used to spend the operator balance.
+- **Compromised component**: a dependency, an image or an action that changed after it was chosen.
+- **Person with access to the machine or to the volumes**: can read the files of the host and of the volumes.
+
+## Trust boundaries
+
+1. Browser to the frontend (page, script, CSP of ADR 0020).
+2. Browser to the backend (the API, CORS with one origin).
+3. Browser to the identity provider (sign-in; new in lot 12).
+4. Backend to the identity provider (published keys used to check the tokens; new).
+5. Backend to the vault (signature requests; new).
+6. Backend to the Hedera network and to the mirror node.
+7. CI and build to the registries (images, packages, actions).
+
+## What signs and what pays today
+
+From the code, `backend/src/accounts`, `backend/src/tokens`, `backend/src/topics` and `backend/src/hedera`.
+
+| Route | Paid by | Signed by | Key comes from |
+|---|---|---|---|
+| `POST /accounts` | operator | operator | Operator key of the process; the key of the new account is generated in the process and returned once |
+| `GET /accounts/:accountId` | operator (a paid `AccountInfoQuery`) | operator | Operator key of the process |
+| `POST /accounts/transfer` | operator | sender, then operator | Sender key in the request body |
+| `POST /tokens` | operator | operator (treasury and admin key) | Operator key of the process |
+| `POST /tokens/associate` | operator | account, then operator | Account key in the request body |
+| `POST /tokens/transfer` | operator | sender, then operator | Sender key in the request body |
+| `POST /topics`, `POST /topics/:topicId/messages` | operator | operator | Operator key of the process |
+| `GET /tokens`, `GET /topics/:topicId/messages` | nobody | nobody | Read the local database; the decimals come from the mirror node (ADR 0024) |
+| `GET /` | nobody | nobody | Health check used by `compose.yaml`; stays public |
+
+No controller has a guard and no route reads an identity (from the code).
+
+## Threats
+
+The column "Lot" is the lot of the plan where the threat is handled: 12b supply chain and CI, 12c hardening, 12d identity checks in the backend, 12e sign-in in the frontend, 12f operator key in the vault, 12g keys of the accounts in the vault and owner of each record.
+
+| Id | Threat | Current state | Planned answer | Lot | Status |
+|---|---|---|---|---|---|
+| T1 | An anonymous client spends the operator balance | `CreateAccountDto.initialBalance` has `@IsNumber()` and `@Min(0)` and no maximum (`create-account.dto.ts`, from the code), so one request can fund a new account with nearly the whole balance. The amount of an HBAR transfer, the supply of a token and the length of a message have no upper bound either. Nothing in the controllers requires an identity. Not run | Sign-in and roles; upper bounds in the DTO | 12c, 12d | Open |
+| T2 | Paid reads drain the operator balance | `GET /accounts/:accountId` makes a paid query: 0.00119243 ℏ per call, observed (item 19 of [backend-evolutions.md](backend-evolutions.md)). Reading a raw hex key also runs a paid query to find its type (`read-private-key.ts`, from the code) | Role `reader` for the read; rate limit | 12c, 12d | Open |
+| T3 | A private key sent in a request body is exposed | The sender key of a transfer and the account key of an association are in the body (from the code). The Compose stack serves HTTP (comment in `compose.yaml`). A proxy, a log or a browser extension that sees the body sees the key. Not tested | Not removed by the key model chosen first (the operator key in the vault): it is removed by lot 12g for the accounts created in the vault. For the accounts whose key stays typed, the exposure remains and is recorded in the ADR | 12g | Open |
+| T4 | The operator key is read from the host or the process | The key is in `backend/.env` and in process memory (from the code). Anyone who reads the file or the memory signs as the operator | The key is created in the vault and never leaves it; the backend asks the vault to sign | 12f | Open |
+| T5 | The vault is used to sign without the backend | A token able to call the signing path of the vault signs for the operator. The exact capability needed by the policy was not confirmed (Not tested) | A policy limited to the signing path of one key, a restricted way of logging in for the backend, and an audit log of the vault | 12f | Open |
+| T6 | The vault loses its keys or cannot be opened | A vault in development mode loses everything at each restart, while the SQLite volume keeps the accounts. The decision taken is a persistent vault, which must be unsealed after each restart. If it is sealed, signing fails and the error is not mapped by the exception filter (ADR 0014, from the code), so it would be a 500 | Persistent storage in its own volume; the unseal procedure written down; the error mapped | 12f | Open |
+| T7 | A token is accepted when it should not be | Not yet existing. The points known to fail in practice: the issuer, the audience, the expiry and the signing algorithm must all be checked, and the identity provider gives a default audience that is not the API | Checks with the published keys of the identity provider; tests with real tokens; a test that fails when a route has no rule | 12d | Open |
+| T8 | A token or a key is stolen from the browser | Keys live in page memory and are forgotten after 5 minutes without activity (ADR 0009, ADR 0010). Where the sign-in token is kept is not decided | To decide in 12e; the CSP must allow the identity provider in `connect-src` | 12e | Open |
+| T9 | Cross-origin or script injection | CORS accepts one origin from the configuration (`cors.ts`). The CSP uses a nonce (ADR 0020). CORS is not a protection against a client that is not a browser | Unchanged, apart from the identity provider in `connect-src` | 12e | Open |
+| T10 | Information given to an attacker | The response carries `X-Powered-By: Express` (item 38). Swagger is served on `/api` in every case (`main.ts`, from the code). The backend listens on `0.0.0.0` (`main.ts`); `compose.yaml` publishes the ports on `127.0.0.1` only | Remove the header or add `helmet`; decide where Swagger is served | 12c | Open |
+| T11 | Guessing passwords or flooding a route | No rate limit in the backend: `backend/package.json` has no throttler (from the code). The settings of the identity provider against guessing were not looked at | A rate limit on the API; settings of the identity provider checked | 12c, 12d | Open |
+| T12 | A compromised image, package or action | Both Dockerfiles use `node:22-bookworm-slim`, a tag that moves (`backend/Dockerfile`, `frontend/Dockerfile`). The actions are chosen by tag (`ci.yml`). `.github/` holds no Dependabot file (item 41). The two new services publish security fixes often | Images fixed by digest; Dependabot on packages, images and actions | 12b | Open |
+| T13 | The stack is never started in the CI | The `docker` job only builds the images (item 40). A fresh clone has no `backend/.env`. The CI must not need the real operator key | A job that starts the stack with throwaway values and checks the backend health check and the frontend home page | 12b | Open |
+| T14 | Nobody can say who did a paid action | The rows of the accounts, tokens, topics and messages have no owner column (from the code) | An owner on the four kinds of record, added once, in lot 12g. Until then the gap is known and written in the ADR | 12g | Open |
+| T15 | The repository settings do not protect `main` | The settings were reported as not enabled (protection of `main`, secret scanning, CodeQL) by the owner of the repository, on 2026-12-18. Not checked | Set by the owner in the GitHub interface; checked read-only when asked | outside the code | Open |
+| T16 | An account with a secp256k1 key cannot be held in the vault | The key types of the vault's signing engine listed in its documentation are Ed25519, ECDSA on the NIST curves and RSA; secp256k1 is not listed. The test account `0.0.6101287` is an ECDSA account (Not tested end to end) | The accounts of that type keep their typed key; the ADR records the gap | 12g | Open |
+
+## Decisions already taken for lot 12
+
+- Order of work: this model and ADR 0027 first, with no code, then the supply chain, the hardening, the checks in the backend, the sign-in, the operator key and the keys of the accounts.
+- Authentication with an identity provider (Keycloak), with two roles, `reader` and `writer`. `GET /` stays public.
+- The operator key lives in a vault (HashiCorp Vault, Transit engine, Ed25519 key), persistent, in its own volume. The operator account is a new account whose key is created in the vault.
+- No owner column before lot 12g.
+- Upper bounds, rate limit and item 38 are lot 12c.
+
+## Not decided
+
+- Where the sign-in token is kept in the browser.
+- Whether TLS is put in front of the stack.
+- How the unseal material of the vault is kept and used at start.
+- Whether Swagger stays served in every case.
+- The values of the upper bounds and of the rate limit.
+
+## Not tested
+
+- That a signature produced by the vault is accepted by the Hedera nodes (the SDK accepts an external signer, read in its source, not run).
+- How many nodes a testnet transaction targets, and so how many signing requests the vault receives per transaction.
+- That a paid query is signed through the same external signer as a transaction.
+- That the library chosen to check the tokens loads in the backend, which is compiled to CommonJS.
+- The capability the vault policy needs for the signing path.
+- That OpenBao, the open source fork of the vault, behaves like it for Ed25519 signing; it was not considered further.
+- The state of the GitHub repository settings.
