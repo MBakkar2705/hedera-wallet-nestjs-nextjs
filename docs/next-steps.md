@@ -4,9 +4,9 @@ What is left to do. Each open item is described in [backend-evolutions.md](backe
 
 ## Next lots
 
-The plan of the lots is in [backend-evolutions.md](backend-evolutions.md#plan-of-the-lots). Lot 11, Docker Compose, is made ([history.md](history.md#6-docker-compose-december-2026)). Neither of the two lots below is started, and their branch names are indicative.
+The plan of the lots is in [backend-evolutions.md](backend-evolutions.md#plan-of-the-lots). Lot 11, Docker Compose, is made ([history.md](history.md#6-docker-compose-december-2026)). Lot 12 is started (its part 12a is written); lot 13 is not, and the branch names are indicative.
 
-- **Lot 12: security and authentication** (`feature/security`). Items 7 and 38, and items 40 and 41 (the CI that starts the stack, the images pinned by digest).
+- **Lot 12: security and authentication** (`feature/security`), in seven parts: 12a the threat model and ADR 0027 ([threat-model.md](threat-model.md), [ADR 0027](adr/0027-keycloak-and-vault-for-authentication-and-signing.md)), done; 12b the supply chain and the CI (items 40 and 41); 12c the hardening (item 38, upper bounds, a rate limit); 12d the checks of the tokens in the backend; 12e the sign-in in the frontend; 12f the operator key in Vault; 12g the keys of the accounts and the owner of each record (item 7).
 - **Lot 13: microservices** (`feature/microservices`). The last lot of the plan: the split of the backend into services.
 
 ## Open items
@@ -27,8 +27,8 @@ Thirteen items are open. The number is the number of the item in `backend-evolut
 
 | Item | In short | Plan |
 |---|---|---|
-| 7 | There is no authentication. Anyone who reaches the API can create tokens paid by the operator account, and private keys travel in request bodies. | Lot 12 |
-| 38 | The backend answers with the header `X-Powered-By: Express`. | Lot 12 |
+| 7 | There is no authentication. Anyone who reaches the API can create tokens paid by the operator account, and private keys travel in request bodies. | Lot 12, parts 12d to 12g |
+| 38 | The backend answers with the header `X-Powered-By: Express`. | Lot 12, part 12c |
 
 ### Frontend
 
@@ -48,5 +48,5 @@ Thirteen items are open. The number is the number of the item in `backend-evolut
 
 | Item | In short | Plan |
 |---|---|---|
-| 40 | The CI builds the two images and does not start the stack. | Lot 12 |
-| 41 | The base images are not pinned by digest and nothing updates them. | Lot 12 |
+| 40 | The CI builds the two images and does not start the stack. | Lot 12, part 12b |
+| 41 | The base images are not pinned by digest and nothing updates them. | Lot 12, part 12b |
