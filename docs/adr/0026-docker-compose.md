@@ -1,7 +1,9 @@
 # ADR 0026: Docker Compose to run the backend and the frontend
 
-- Status: Accepted
+- Status: Accepted (the points on the CI and on the pinning of the images amended by the notes of 2026-12-22)
 - Date: 2026-12-17
+- Note (2026-12-22): Lot 12, part 12b changes three statements of this ADR. (1) In "Decision", point 6, and in "Consequences", the last item: the CI now has a third job, `stack`, which creates a throwaway `backend/.env`, starts the stack with `docker compose up -d --build` and checks that the backend and the frontend answer ([ci.md](../ci.md)). The job `docker` is unchanged. (2) In "Consequences", the item "The images are not pinned by digest and no tool updates them": both Dockerfiles now start from `node:22.24.0-bookworm-slim` pinned by digest, their first line `# syntax` is pinned by digest, and `.github/dependabot.yml` has a block `docker` on `/backend` and `/frontend` (weekly). The file takes effect once it is on `main`, and no update of an image has been proposed yet. (3) In "Not proven", the item on the start of the stack in the CI: the job `stack` ran in run #104 (2026-12-21) and succeeded in 2 min 1 s. The build of the images from a clone without `backend/.env` is still not proven, and neither is whether `docker compose build` needs that file for the build alone: the job `stack` creates it before the build.
+- Note (2026-12-22): Tested locally on 2026-12-21, with the base image and the syntax line pinned by digest (output reported by the owner of the repository): `docker build` of the backend image took 935.0 s and `docker build` of the frontend image 1914.4 s, both without error. `docker compose up --build` then took 21.7 s with every step cached; the backend was healthy, Next.js 16.4.6 was ready, and the page `http://localhost:3001` displayed correctly. These durations are local and are not comparable with the 1 min 43 s of the job `docker` in the CI (run #93). The difference with the 1040.9 s of the proof above was not explained.
 
 ## Context
 

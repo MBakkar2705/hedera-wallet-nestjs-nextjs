@@ -4,14 +4,15 @@ What is left to do. Each open item is described in [backend-evolutions.md](backe
 
 ## Next lots
 
-The plan of the lots is in [backend-evolutions.md](backend-evolutions.md#plan-of-the-lots). Lot 11, Docker Compose, is made ([history.md](history.md#6-docker-compose-december-2026)). Lot 12 is started (its part 12a is written); lot 13 is not, and the branch names are indicative.
+The plan of the lots is in [backend-evolutions.md](backend-evolutions.md#plan-of-the-lots). Lot 11, Docker Compose, is made ([history.md](history.md#6-docker-compose-december-2026)). Lot 12 is started (its parts 12a and 12b are written); lot 13 is not, and the branch names are indicative.
 
-- **Lot 12: security and authentication** (`feature/security`), in seven parts: 12a the threat model and ADR 0027 ([threat-model.md](threat-model.md), [ADR 0027](adr/0027-keycloak-and-vault-for-authentication-and-signing.md)), done; 12b the supply chain and the CI (items 40 and 41); 12c the hardening (item 38, upper bounds, a rate limit); 12d the checks of the tokens in the backend; 12e the sign-in in the frontend; 12f the operator key in Vault; 12g the keys of the accounts and the owner of each record (item 7).
+- **Lot 12: security and authentication** (`feature/security`), in seven parts: 12a the threat model and ADR 0027 ([threat-model.md](threat-model.md), [ADR 0027](adr/0027-keycloak-and-vault-for-authentication-and-signing.md)), done; 12b the supply chain and the CI (items 40 and 41), done; 12c the hardening (item 38, upper bounds, a rate limit); 12d the checks of the tokens in the backend and the level 2 of the check of the stack in the CI (an API call that reads the database); 12e the sign-in in the frontend; 12f the operator key in Vault; 12g the keys of the accounts and the owner of each record (item 7).
+- **Correction of the dependency alerts**: a separate step after part 12b, not named or numbered yet. 58 Dependabot alerts were open on 2026-12-21, 42 of them from `sqlite3` and `@hashgraph/sdk` (see [ci.md](ci.md#dependency-alerts-on-2026-12-21)).
 - **Lot 13: microservices** (`feature/microservices`). The last lot of the plan: the split of the backend into services.
 
 ## Open items
 
-Thirteen items are open. The number is the number of the item in `backend-evolutions.md`. "Not planned" means that the plan leaves the item out for now: it needs a product decision, a heavier change, or a closer look first.
+Eleven items are open. The number is the number of the item in `backend-evolutions.md`. "Not planned" means that the plan leaves the item out for now: it needs a product decision, a heavier change, or a closer look first.
 
 ### API
 
@@ -43,10 +44,3 @@ Thirteen items are open. The number is the number of the item in `backend-evolut
 | Item | In short | Plan |
 |---|---|---|
 | 34 | The private keys of the threshold test account were not kept. The association and the token transfer for a threshold account stay untested. | Open |
-
-### Docker and CI
-
-| Item | In short | Plan |
-|---|---|---|
-| 40 | The CI builds the two images and does not start the stack. | Lot 12, part 12b |
-| 41 | The base images are not pinned by digest and nothing updates them. | Lot 12, part 12b |
