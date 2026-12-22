@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1
+# syntax=docker/dockerfile:1.29.0@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 
 # Build from the repository root, because the lockfile and the workspace
 # files are there:
@@ -6,7 +6,9 @@
 #
 # Node 22 LTS (matches the local toolchain); pnpm version comes from
 # "packageManager" in the root package.json via corepack.
-FROM node:22-bookworm-slim AS base
+# The base image and the Dockerfile syntax are pinned by tag and digest. To
+# update one, change the tag and the digest together.
+FROM node:22.24.0-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS base
 ENV PNPM_HOME=/pnpm \
     COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 ENV PATH=$PNPM_HOME:$PATH
@@ -37,7 +39,7 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
     pnpm install --prod --frozen-lockfile --filter backend
 
 # Runtime image
-FROM node:22-bookworm-slim AS runtime
+FROM node:22.24.0-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS runtime
 ENV NODE_ENV=production
 WORKDIR /app/backend
 # pnpm stores the packages in /app/node_modules/.pnpm and links them from
