@@ -76,6 +76,7 @@ What the project does not do or has not proven, by theme. Each point is detailed
 - [Data model](docs/data-model.md): the tables of the local database.
 - [Tests](docs/testing.md): the commands, the results and the coverage.
 - [Continuous integration](docs/ci.md): the workflow and the runs observed.
+- [Known vulnerabilities](docs/known-vulnerabilities.md): the open Dependabot alerts, how each was judged and what was decided.
 - [Verification](docs/verification.md): what was checked, where, how and with what result, and what was not tested.
 - [Backend evolutions](docs/backend-evolutions.md): the items of the evolutions of the backend, with how each was checked.
 - [Index of the ADRs](docs/adr/README.md): the design decisions.
