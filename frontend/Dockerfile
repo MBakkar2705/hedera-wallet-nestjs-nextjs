@@ -9,7 +9,7 @@
 # The base image and the Dockerfile syntax are pinned by tag and digest. To
 # update one, change the tag and the digest together.
 # Debian 13 (trixie), same base as the backend image (see backend/Dockerfile).
-FROM node:22.24.0-trixie-slim@sha256:45721e27b64d8e502e2f73c1662ecc4ec1e21da6c750402cbff7b508b4e42298 AS base
+FROM node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS base
 ENV PNPM_HOME=/pnpm \
     COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 ENV PATH=$PNPM_HOME:$PATH
@@ -36,7 +36,7 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
     pnpm install --prod --frozen-lockfile --filter frontend
 
 # Runtime image
-FROM node:22.24.0-trixie-slim@sha256:45721e27b64d8e502e2f73c1662ecc4ec1e21da6c750402cbff7b508b4e42298 AS runtime
+FROM node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS runtime
 ENV NODE_ENV=production
 WORKDIR /app/frontend
 # pnpm stores the packages in /app/node_modules/.pnpm and links them from
