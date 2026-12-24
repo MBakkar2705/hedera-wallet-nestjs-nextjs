@@ -1,4 +1,4 @@
-import { IsString, IsNumber, Min } from 'class-validator';
+import { IsString, IsNumber, Max, Min } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class TransferHbarDto {
@@ -25,8 +25,10 @@ export class TransferHbarDto {
     example: 25,
     description: 'Amount of HBAR to transfer',
     minimum: 1,
+    maximum: 100,
   })
   @IsNumber()
   @Min(1)
+  @Max(100)
   amount!: number;
 }

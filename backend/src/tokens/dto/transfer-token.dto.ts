@@ -1,4 +1,4 @@
-import { IsString, IsInt, Min } from 'class-validator';
+import { IsString, IsInt, Max, Min } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class TransferTokenDto {
@@ -29,8 +29,10 @@ export class TransferTokenDto {
     example: 100,
     description: 'Amount of tokens to transfer',
     minimum: 1,
+    maximum: 1_000_000_000,
   })
   @IsInt()
   @Min(1)
+  @Max(1_000_000_000)
   amount!: number;
 }

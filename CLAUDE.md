@@ -40,7 +40,7 @@ Claude writes the code in `backend/`, `frontend/` and `docs/`, after a detailed 
 
 - Documents, code, commits and pull requests are in English. The chat is in French.
 - Simple English: short sentences, concrete words, one idea per sentence. Say what a thing does, not how good it is. No filler or marketing words, no stock phrases.
-- Project voice, impersonal: no "the author", no "I" or "my". The one exception is a sentence about the supervision of the project, if the README has one.
+- Project voice, impersonal: no "the author" or "the owner" for the person who runs the project, no "I" or "my". The one exception is a sentence about the supervision of the project, if the README has one.
 - Say what is proven. Use "observed", "from the code" or "not tested". A point that is not proven is written as what was not done, the exact reason and how it would be handled in production, not as a weakness.
 - A figure has a date and a source. The README announces, `docs/verification.md` proves.
 - A living document does not tell how it was made: no "former README", no "moved from". Only the headers of archived records say where their text comes from.

@@ -7,8 +7,10 @@ import * as request from 'supertest';
 import { App } from 'supertest/types';
 import { PrivateKey } from '@hashgraph/sdk';
 import { DataSource } from 'typeorm';
+import { AccountsService } from './../src/accounts/accounts.service';
 import { AppModule } from './../src/app.module';
 import { enableAppCors } from './../src/cors';
+import { disablePoweredByHeader } from './../src/powered-by';
 
 describe('AppController (e2e)', () => {
   let app: INestApplication<App>;
@@ -37,6 +39,7 @@ describe('AppController (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     enableAppCors(app);
+    disablePoweredByHeader(app);
     await app.init();
   });
 
@@ -49,6 +52,12 @@ describe('AppController (e2e)', () => {
       .get('/')
       .expect(200)
       .expect('Welcome to Hedera Wallet API by M. Bakkar!');
+  });
+
+  it('does not send the X-Powered-By header', async () => {
+    const response = await request(app.getHttpServer()).get('/').expect(200);
+
+    expect(response.headers['x-powered-by']).toBeUndefined();
   });
 
   it('uses the database file given by DATABASE_PATH', () => {
@@ -150,5 +159,78 @@ describe('AppController (e2e)', () => {
     expect(response.status).toBe(400);
     const body = response.body as { message: string[] };
     expect(body.message).toContain('limit must not be greater than 100');
+  });
+
+  // Each test starts a new application, so the counters start again from zero.
+  describe('rate limit', () => {
+    const tooMany = 'Too many requests. Wait a minute and try again.';
+
+    // Sends the same request several times, one after the other.
+    async function repeat(
+      times: number,
+      send: () => PromiseLike<{ status: number }>,
+    ) {
+      const statuses: number[] = [];
+      for (let i = 0; i < times; i++) {
+        statuses.push((await send()).status);
+      }
+      return statuses;
+    }
+
+    // The validation refuses this body, so nothing is sent to Hedera. The
+    // request still counts: the limit is checked before the validation.
+    it.each([
+      '/accounts',
+      '/accounts/transfer',
+      '/tokens',
+      '/tokens/associate',
+      '/tokens/transfer',
+      '/topics',
+      '/topics/0.0.1/messages',
+    ])('%s (POST) accepts 10 requests per minute', async (url) => {
+      const send = () =>
+        request(app.getHttpServer()).post(url).send({ extra: 'x' });
+
+      expect(await repeat(10, send)).toEqual(Array(10).fill(400));
+      const response = await send().expect(429);
+      expect((response.body as { message: string }).message).toBe(tooMany);
+    });
+
+    it('/accounts/:accountId (GET) accepts 10 requests per minute', async () => {
+      // Reading an account is a paid query: it is replaced here.
+      jest
+        .spyOn(app.get(AccountsService), 'getAccountInfo')
+        .mockResolvedValue({} as never);
+      const send = () => request(app.getHttpServer()).get('/accounts/0.0.1');
+
+      expect(await repeat(10, send)).toEqual(Array(10).fill(200));
+      await send().expect(429);
+    });
+
+    it('counts each route on its own', async () => {
+      const send = (url: string) => () =>
+        request(app.getHttpServer()).post(url).send({ extra: 'x' });
+
+      await repeat(10, send('/accounts'));
+      await send('/accounts')().expect(429);
+      await send('/tokens')().expect(400);
+    });
+
+    it.each([
+      { url: '/tokens?limit=500', status: 400 },
+      { url: '/topics/0.0.1/messages', status: 200 },
+    ])('$url (GET) accepts 60 requests per minute', async ({ url, status }) => {
+      const send = () => request(app.getHttpServer()).get(url);
+
+      expect(await repeat(60, send)).toEqual(Array(60).fill(status));
+      await send().expect(429);
+    });
+
+    // Docker Compose calls this route every 5 seconds to check the health.
+    it('/ (GET) has no limit', async () => {
+      const send = () => request(app.getHttpServer()).get('/');
+
+      expect(await repeat(61, send)).toEqual(Array(61).fill(200));
+    });
   });
 });

@@ -45,11 +45,11 @@ Tried on Windows 11 with PowerShell. The CI runs the checks on Linux, but it doe
 
 ## What is shown
 
-Figures observed on 2026-12-14 (the backend) and on 2026-12-15 (the frontend). The commands and the details are in [docs/testing.md](docs/testing.md) and [docs/ci.md](docs/ci.md).
+Figures observed on 2026-12-24 (the backend) and on 2026-12-15 (the frontend). The commands and the details are in [docs/testing.md](docs/testing.md) and [docs/ci.md](docs/ci.md).
 
-- **84 unit tests** in 10 suites, all passed. They run without network, credentials or database file.
-- **10 end-to-end tests**, all passed, on a temporary database.
-- **Coverage of the unit tests**: 99.66 % of statements, 97.8 % of branches, 97.29 % of functions and 99.63 % of lines. No minimum is required.
+- **92 unit tests** in 11 suites, all passed. They run without network, credentials or database file.
+- **23 end-to-end tests**, all passed, on a temporary database.
+- **Coverage of the unit tests**: 99.7 % of statements, 97.8 % of branches, 97.29 % of functions and 99.67 % of lines. No minimum is required.
 - **346 frontend tests** in 20 suites, all passed. Coverage of the files of the report: 92.39 % of statements, 96.93 % of branches, 96 % of functions and 92.39 % of lines. Three files have no test.
 - **Lint, format check and build** of the backend and the frontend: all ended with exit code 0.
 - **CI**: one workflow with three jobs (the tests, the build of the two Docker images, and the start of the stack with a check that both services answer), on every push and every pull request. The state of `main` is the badge at the top. The runs observed are in [docs/ci.md](docs/ci.md).
@@ -61,7 +61,7 @@ The design decisions are recorded in the [ADRs](docs/adr/README.md), each with w
 What the project does not do or has not proven, by theme. Each point is detailed in [docs/next-steps.md](docs/next-steps.md), in the item of [docs/backend-evolutions.md](docs/backend-evolutions.md) or in the section "Not proven" of the ADR concerned. What was checked and what was not is in [docs/verification.md](docs/verification.md).
 
 - **Scope**: a demonstration on the Hedera testnet. It must not be used with real funds ([ADR 0009](docs/adr/0009-private-keys-in-the-frontend.md)).
-- **Security**: there is no authentication (item 7): anyone who reaches the API can create tokens paid by the operator account. Private keys travel in request bodies and are typed in a web page, where a script of the page can read them. The backend answers with the header `X-Powered-By: Express` (item 38).
+- **Security**: there is no authentication (item 7): anyone who reaches the API can create tokens paid by the operator account. Private keys travel in request bodies and are typed in a web page, where a script of the page can read them. A limit of requests per minute and maximum values reduce the abuse, but they do not identify anyone ([docs/api.md](docs/api.md#limits)).
 - **Keys**: for an account whose key is a list or a threshold key, an ECDSA key of 64 hexadecimal characters is refused with `INVALID_SIGNATURE`. The DER form works ([ADR 0023](docs/adr/0023-private-key-read-with-the-type-of-the-account.md)).
 - **API**: the treasury of a new token is always the operator account, an HBAR transfer needs at least 1 HBAR, and tokens are created with 0 decimals (items 6 and 8). A token transfer takes the smallest unit of the token (item 33). The messages of a topic come from the local database only (item 14). The decimals of the tokens come from the public mirror node. When it cannot be read, `decimals` and `amount` are `null` ([ADR 0024](docs/adr/0024-decimals-of-the-tokens-from-the-mirror-node.md)).
 - **Data**: the SQLite file is local. At startup TypeORM creates the missing tables (`synchronize: true`), and there is no migration ([ADR 0021](docs/adr/0021-explicit-table-names-and-a-new-database.md)).

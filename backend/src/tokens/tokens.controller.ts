@@ -1,4 +1,6 @@
 import { TokensService } from './tokens.service';
+import { Throttle } from '@nestjs/throttler';
+import { PAID_ROUTE_LIMIT } from '../rate-limit';
 import {
   Body,
   Controller,
@@ -19,6 +21,7 @@ import { ApiTags, ApiOperation, ApiBody, ApiResponse } from '@nestjs/swagger';
 export class TokensController {
   constructor(private readonly tokensService: TokensService) {}
 
+  @Throttle(PAID_ROUTE_LIMIT)
   @Post()
   @ApiOperation({ summary: 'Create a new HTS token on Hedera' })
   @ApiBody({ type: CreateTokenDto })
@@ -28,6 +31,7 @@ export class TokensController {
     return await this.tokensService.createToken(dto);
   }
 
+  @Throttle(PAID_ROUTE_LIMIT)
   @Post('associate')
   @ApiOperation({ summary: 'Associate a Hedera account with an HTS token' })
   @ApiBody({ type: AssociateTokenDto })
@@ -43,6 +47,7 @@ export class TokensController {
     return await this.tokensService.associateToken(dto);
   }
 
+  @Throttle(PAID_ROUTE_LIMIT)
   @Post('transfer')
   @ApiOperation({ summary: 'Transfer HTS tokens between accounts' })
   @ApiBody({ type: TransferTokenDto })

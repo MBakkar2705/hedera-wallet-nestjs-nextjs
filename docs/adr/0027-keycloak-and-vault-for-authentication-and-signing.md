@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-18
+- Note (2026-12-24): part 12c is written. It sets the upper bounds and a limit of requests per minute with `@nestjs/throttler` (both in [api.md](../api.md#limits)), and does not change the decision. The sentences of this ADR on the missing upper bounds describe the code of 2026-12-18. Swagger is still served on `/api`; this is to be looked at in part 12d.
 
 ## Context
 
