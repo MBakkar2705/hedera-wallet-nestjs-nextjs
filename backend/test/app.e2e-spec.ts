@@ -9,6 +9,7 @@ import { PrivateKey } from '@hashgraph/sdk';
 import { DataSource } from 'typeorm';
 import { AppModule } from './../src/app.module';
 import { enableAppCors } from './../src/cors';
+import { disablePoweredByHeader } from './../src/powered-by';
 
 describe('AppController (e2e)', () => {
   let app: INestApplication<App>;
@@ -37,6 +38,7 @@ describe('AppController (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     enableAppCors(app);
+    disablePoweredByHeader(app);
     await app.init();
   });
 
@@ -49,6 +51,12 @@ describe('AppController (e2e)', () => {
       .get('/')
       .expect(200)
       .expect('Welcome to Hedera Wallet API by M. Bakkar!');
+  });
+
+  it('does not send the X-Powered-By header', async () => {
+    const response = await request(app.getHttpServer()).get('/').expect(200);
+
+    expect(response.headers['x-powered-by']).toBeUndefined();
   });
 
   it('uses the database file given by DATABASE_PATH', () => {

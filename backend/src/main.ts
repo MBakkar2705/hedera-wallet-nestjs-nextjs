@@ -3,11 +3,13 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { enableAppCors } from './cors';
+import { disablePoweredByHeader } from './powered-by';
 import { getPort } from './config';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   enableAppCors(app);
+  disablePoweredByHeader(app);
 
   // Swagger configuration
   const config = new DocumentBuilder()
