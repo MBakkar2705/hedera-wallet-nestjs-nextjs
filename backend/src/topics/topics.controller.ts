@@ -1,5 +1,7 @@
 import { Controller, Post, Body, Param, Get } from '@nestjs/common';
 import { TopicsService } from './topics.service';
+import { Throttle } from '@nestjs/throttler';
+import { PAID_ROUTE_LIMIT } from '../rate-limit';
 import { CreateTopicDto } from './dto/create-topic.dto/create-topic.dto';
 import { SendMessageDto } from './dto/send-message.dto/send-message.dto';
 import {
@@ -16,6 +18,7 @@ import { MessageEntity } from './entities/message.entity';
 export class TopicsController {
   constructor(private readonly topicsService: TopicsService) {}
 
+  @Throttle(PAID_ROUTE_LIMIT)
   @Post()
   @ApiOperation({ summary: 'Create a new HCS topic on Hedera testnet' })
   @ApiBody({ type: CreateTopicDto })
@@ -28,6 +31,7 @@ export class TopicsController {
     return this.topicsService.createTopic(dto);
   }
 
+  @Throttle(PAID_ROUTE_LIMIT)
   @Post(':topicId/messages')
   @ApiOperation({ summary: 'Submit a message to an existing HCS topic' })
   @ApiParam({ name: 'topicId', description: 'Target topic ID on Hedera' })
