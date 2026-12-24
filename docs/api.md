@@ -6,7 +6,7 @@ Testnet only. The operator account pays the fees of the transactions the backend
 
 ## How to read this page
 
-- The responses shown were observed on 2026-12-14, on the Hedera testnet, for requests like the examples.
+- The responses shown were observed on 2026-12-14, on the Hedera testnet, for requests like the examples. What is said about the limits was observed on 2026-12-24, with the Compose stack, where the text says so.
 - **From the code** marks what was read in the code and not run.
 - **Not tested** marks what was neither run nor observed.
 
@@ -45,6 +45,7 @@ An error has this shape. `message` is a text, or an array of texts when several 
 | 400 | A private key cannot be read. | `The private key is not valid: use a DER key or 64 hexadecimal characters` |
 | 400 | Hedera refuses the transaction. | `Hedera rejected the request: ` followed by the status of Hedera. |
 | 404 | Hedera does not know the account. | `Hedera does not know this account (INVALID_ACCOUNT_ID)` |
+| 429 | Too many requests on the route in one minute (see [Limits](#limits)). | `Too many requests. Wait a minute and try again.` This body has no `error` field. |
 | 500 | Any other error. | From the code: `Internal server error`. Not observed. |
 
 The 404 was observed on `GET /accounts/:accountId`. From the code, the filter that maps these errors is global ([ADR 0014](adr/0014-global-filter-for-hedera-errors.md)), so another route can return it too.
@@ -58,6 +59,28 @@ Statuses of Hedera observed in a 400:
 | `TOKEN_ALREADY_ASSOCIATED_TO_ACCOUNT` | `POST /tokens/associate` a second time for the same account and token. |
 | `TOKEN_NOT_ASSOCIATED_TO_ACCOUNT` | `POST /tokens/transfer` to an account that is not associated with the token. |
 | `INVALID_TOPIC_ID` | `POST /topics/0.0.99999999/messages`. |
+
+## Limits
+
+The limits protect the balance of the operator account. They slow down an abuse and do not stop it: the backend has no authentication.
+
+### Requests per minute
+
+| Routes | Limit |
+|---|---|
+| Every `POST`, and `GET /accounts/:accountId`: they make the operator pay. | 10 |
+| `GET /tokens` and `GET /topics/:topicId/messages` | 60 |
+| `GET /`, called by the health check of Compose. | none |
+
+- The count is kept for each route and each client address. From the code, it is in the memory of the process, so a restart sets it back to zero.
+- A request refused with a 400 counts too.
+- Above the limit the answer is a 429 with the header `Retry-After`, in seconds. Observed on `POST /accounts/transfer`: ten answers 400, then a 429 with `Retry-After: 60`.
+
+### Maximum values
+
+The maximum of each field is in the tables below. A larger value gives a 400 and nothing is sent to Hedera. The lengths are counted in bytes of UTF-8, where a letter such as `é` takes two.
+
+Observed from the accounts page with 11 HBAR: `initialBalance must not be greater than 10`.
 
 ## Examples with curl.exe
 
@@ -73,7 +96,7 @@ Creates an account on the testnet.
 
 | Field | Type | Rule |
 |---|---|---|
-| `initialBalance` | number | At least 0. In HBAR. |
+| `initialBalance` | number | From 0 to 10. In HBAR. |
 
 ```powershell
 '{"initialBalance":2}' | curl.exe -s -X POST http://localhost:3000/accounts -H "Content-Type: application/json" --data-binary "@-"
@@ -114,7 +137,7 @@ Sends HBAR. The sender signs with `fromPrivateKey`.
 | `fromAccountId` | string | The sender. |
 | `fromPrivateKey` | string | The private key of the sender. |
 | `toAccountId` | string | The receiver. |
-| `amount` | number | At least 1. In HBAR. |
+| `amount` | number | From 1 to 100. In HBAR. |
 
 ```powershell
 '{"fromAccountId":"0.0.11866970","fromPrivateKey":"<private key>","toAccountId":"0.0.11866973","amount":1}' | curl.exe -s -X POST http://localhost:3000/accounts/transfer -H "Content-Type: application/json" --data-binary "@-"
@@ -138,9 +161,9 @@ Creates a token.
 
 | Field | Type | Rule |
 |---|---|---|
-| `name` | string | The name of the token. |
-| `symbol` | string | The symbol of the token. |
-| `initialSupply` | integer | At least 1. |
+| `name` | string | The name of the token. At most 100 bytes. |
+| `symbol` | string | The symbol of the token. At most 100 bytes. |
+| `initialSupply` | integer | From 1 to 1000000000. |
 
 ```powershell
 '{"name":"ApiDoc","symbol":"APD","initialSupply":1000}' | curl.exe -s -X POST http://localhost:3000/tokens -H "Content-Type: application/json" --data-binary "@-"
@@ -203,7 +226,7 @@ Sends tokens. The sender signs with `fromPrivateKey`. The receiver must be assoc
 | `fromPrivateKey` | string | The private key of the sender. |
 | `toAccountId` | string | The receiver. |
 | `tokenId` | string | The token. |
-| `amount` | integer | At least 1. |
+| `amount` | integer | From 1 to 1000000000. |
 
 ```powershell
 '{"fromAccountId":"<sender>","fromPrivateKey":"<private key>","toAccountId":"0.0.11866970","tokenId":"0.0.11866974","amount":10}' | curl.exe -s -X POST http://localhost:3000/tokens/transfer -H "Content-Type: application/json" --data-binary "@-"
@@ -225,7 +248,7 @@ Creates a topic.
 
 | Field | Type | Rule |
 |---|---|---|
-| `memo` | string | Optional. |
+| `memo` | string | Optional. At most 100 bytes. |
 
 ```powershell
 '{"memo":"api reference"}' | curl.exe -s -X POST http://localhost:3000/topics -H "Content-Type: application/json" --data-binary "@-"
@@ -245,7 +268,7 @@ Sends a message to a topic and stores a copy.
 
 | Field | Type | Rule |
 |---|---|---|
-| `message` | string | The text of the message. |
+| `message` | string | The text of the message. At most 1024 bytes. |
 
 ```powershell
 '{"message":"hello"}' | curl.exe -s -X POST http://localhost:3000/topics/0.0.11866979/messages -H "Content-Type: application/json" --data-binary "@-"
@@ -289,3 +312,6 @@ Response 200, a text: `Welcome to Hedera Wallet API by M. Bakkar!`
 - An account whose key is not a single key (`key` is `null` in the code).
 - A token whose decimals cannot be read (`decimals` and `amount` are `null` in the code).
 - The 500 response.
+- Over HTTP, the maximum values other than the one of `initialBalance`. Unit tests check them on the DTOs.
+- In the running stack, the limit of 10 on the routes other than `POST /accounts/transfer`, and the limit of 60. The e2e tests check them.
+- Which client address the backend sees behind Docker or a proxy, so whether two clients share one count.

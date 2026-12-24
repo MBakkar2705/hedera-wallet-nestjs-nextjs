@@ -26,8 +26,10 @@ A fix is applied only after a measure and a test: the audit before and after, th
 | 2026-12-21 | 58 (2 critical, 34 high, 16 moderate, 6 low), on 12 packages | Message of a push; see [ci.md](ci.md) |
 | 2026-12-23, about 09:25 | 55 open and 3 closed (`zod`, `minimatch` and `@babel/core`, all "Fixed"), after the merge of the Dependabot pull requests #23 to #28 | Page of the alerts of GitHub, on screenshots |
 | 2026-12-23, commit `d61fc5f`, before its merge | 30 distinct advisories: 0 critical, 24 high, 5 moderate, 1 low. 28 of them are in the production graph | `pnpm audit` and `pnpm audit --prod`, on a copy of the lockfile |
+| 2026-12-23, about 20:24 | 30 open and 37 closed, after the merge of pull request #29 | Page of the alerts of GitHub, on screenshots |
+| 2026-12-24, 11:04 | 30 open and 37 closed | Page of the alerts of GitHub, on a screenshot |
 
-The count of GitHub after the merge of the branch `fix/dependency-alerts` has not been read yet.
+After the merge of the branch `fix/dependency-alerts`, GitHub counts 30 open alerts, the number of the advisories of the register below; the alerts were not compared one by one with it. The 37 closed alerts are 9 more than the 3 closed before the merge and the 25 fixed by the branch; these 9 were not looked at.
 
 ### Fixed by the branch (25 alerts)
 
@@ -119,7 +121,7 @@ All on 2026-12-23.
 
 ## Red runs of Dependabot
 
-The runs "Dependabot Updates" named "npm_and_yarn in /. for <package>" are the security updates of Dependabot. They fail when no installable version without the vulnerability exists. **Observed** on 2026-12-21: for `image-size` and `minimatch`, the page of Dependabot says so. The run #48 of 2026-12-23 (for `minimatch`, 09:21, 2 min 36 s) failed too; its page was not read. These runs start again after each push to `main`.
+The runs "Dependabot Updates" named "npm_and_yarn in /. for <package>" are the security updates of Dependabot. They fail when no installable version without the vulnerability exists. **Observed** on 2026-12-21: for `image-size` and `minimatch`, the page of Dependabot says so. The run #48 of 2026-12-23 (for `minimatch`, 09:21, 2 min 36 s) failed too; its page was not read. These runs start again after each push to `main`. The runs #49 and #50 of 2026-12-23 (version updates of `node`, about 20:20 UTC, 43 s and 45 s) succeeded (list of runs, read on 2026-12-24). No run of a security update started after the merge of pull request #29 was read.
 
 **Not yet observed.** After the merge of the branch, the runs for the fixed packages should stop, and those for `tar`, `minimatch`, `glob`, `image-size` and `parse5` should stay red until a release of a parent package allows a fix.
 
@@ -131,7 +133,7 @@ The runs "Dependabot Updates" named "npm_and_yarn in /. for <package>" are the s
 
 ## Limits
 
-- The count of GitHub after the merge of the branch was not read. On 2026-12-21 GitHub counted 3 alerts for `glob` where `pnpm audit` counted 2 on the lockfile of that date, and none was closed since. The difference is not explained.
+- The 30 alerts open on GitHub after the merge of the branch were not compared one by one with the register. On 2026-12-21 GitHub counted 3 alerts for `glob` where `pnpm audit` counted 2 on the lockfile of that date, and none was closed since. The difference is not explained.
 - Of the 11 routes, 4 were run on the testnet with the new versions: account creation, topic creation, publication of a message and the read of the messages. The routes for tokens, HBAR transfers and the read of a balance or a key were not run.
 - A database file created with `sqlite3` 5 and read with `sqlite3` 6 was not tested. The persistence test used a file written by 6.0.1.
 - After `pnpm update`, the lockfile contains `@types/node` 26.6.12 and 26.6.6, next to 20.19.43. They are types only, and the frontend declares `^20`. Their origin was seen in the internals of React Native pulled by the SDK; it was not followed further.
