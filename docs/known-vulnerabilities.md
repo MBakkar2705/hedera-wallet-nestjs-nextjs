@@ -5,7 +5,7 @@ This page records the open Dependabot alerts of the repository, how each one was
 ## Scope and sources
 
 - **Scope.** The npm packages of the pnpm workspace (root, `backend` and `frontend`), as resolved in `pnpm-lock.yaml`, and the base image of the two Docker images. The alerts of code scanning (CodeQL) are in [ci.md](ci.md).
-- **Sources.** The page "Dependabot alerts" of GitHub, read on screenshots of the owner, and `pnpm audit` 10.11.0, run on 2026-12-23 on a copy of the lockfile of the commit `d61fc5f` (branch `fix/dependency-alerts`).
+- **Sources.** The page "Dependabot alerts" of GitHub, read on screenshots, and `pnpm audit` 10.11.0, run on 2026-12-23 on a copy of the lockfile of the commit `d61fc5f` (branch `fix/dependency-alerts`).
 - **To measure again.** From the root of the repository: `pnpm audit` for all the packages and `pnpm audit --prod` for the packages of the production graph. The advisories database changes over time, so a figure is valid for its date only.
 - **Counting.** GitHub counts alerts and `pnpm audit` lists advisories. On `main` (commit `7a955d8`, 2026-12-23) both gave 55, with the same count for each package. On `d61fc5f` the summary line of `pnpm audit` says 34, because it counts each installed version separately: `glob` and `minimatch` each have two installed versions, and each version is touched by two advisories. The 30 used on this page are distinct advisories.
 
@@ -52,7 +52,7 @@ Both Dockerfiles now start from `node:22.24.0-trixie-slim`, pinned by digest (`s
 
 All on 2026-12-23.
 
-- **Observed, on the machine of the owner (Windows 11).** Backend: `pnpm test` (10 suites, 84 tests), lint, format check, `test:e2e` (10 tests) and build. Frontend: lint, format check, 20 suites and 346 tests, and `next build`. Everything passed.
+- **Observed, on a Windows 11 machine.** Backend: `pnpm test` (10 suites, 84 tests), lint, format check, `test:e2e` (10 tests) and build. Frontend: lint, format check, 20 suites and 346 tests, and `next build`. Everything passed.
 - **Observed, offline, in a scratch copy.** The serialized bytes of four transaction types (HBAR transfer, topic creation, token creation and account creation), with a fixed transaction id and a throwaway key, are identical between the previous versions (`protobufjs` 8.0.1 and `@grpc/grpc-js` 1.12.6) and the new ones, and `fromBytes` reads them back.
 - **Observed, with the Docker images.** Both images were built with the new base image (1382 s) and the stack started: the backend was healthy 24.4 s after the start.
 - **Observed, on the testnet, through the application in Docker.** An account was created with 10 HBAR, a topic was created with the memo "Test lot 12 - dependency alerts", and one message was published to it (sequence number 1). The three were read back on the mirror node of the testnet. After `docker compose down` (without `-v`) and a new start, the message was still listed by the page.
@@ -127,7 +127,7 @@ The runs "Dependabot Updates" named "npm_and_yarn in /. for <package>" are the s
 
 - **Every week.** The version updates and the security updates of Dependabot ([`dependabot.yml`](../.github/dependabot.yml): weekly, 3 open pull requests per block, a cooldown of 7 days).
 - **On an event.** A new release of `node-gyp`, `typeorm`, `@nestjs/cli`, `jest`, `jest-environment-jsdom` or `@hashgraph/sdk`, or a new alert of critical severity. The three questions of "How an alert is judged" are asked again, and the date and the counts of this page are updated.
-- **On GitHub.** No alert is dismissed on 2026-12-23. When an accepted alert is dismissed (reason "risk is tolerable" or "not used"), its comment links to this page. That is a decision of the owner.
+- **On GitHub.** No alert is dismissed on 2026-12-23. When an accepted alert is dismissed (reason "risk is tolerable" or "not used"), its comment links to this page. That is not decided yet.
 
 ## Limits
 
