@@ -2,6 +2,7 @@ import { Body, Controller, Post, Get, Param } from '@nestjs/common';
 import { AccountsService } from './accounts.service';
 import { Throttle } from '@nestjs/throttler';
 import { PAID_ROUTE_LIMIT } from '../rate-limit';
+import { Access } from '../auth/access';
 import { CreateAccountDto } from './dto/create-account.dto';
 import { TransferHbarDto } from './dto/transfer-hbar.dto';
 import { AccountInfoResponseDto } from './dto/account-info-response.dto';
@@ -21,6 +22,7 @@ export class AccountsController {
 
   @Throttle(PAID_ROUTE_LIMIT)
   @Post()
+  @Access('writer')
   @ApiOperation({ summary: 'Create a new Hedera account on testnet' })
   @ApiBody({ type: CreateAccountDto })
   @ApiResponse({ status: 201, description: 'Account successfully created' })
@@ -31,6 +33,7 @@ export class AccountsController {
 
   @Throttle(PAID_ROUTE_LIMIT)
   @Get(':accountId')
+  @Access('reader')
   @ApiOperation({ summary: 'Get Hedera account info (balance, tokens, key)' })
   @ApiParam({
     name: 'accountId',
@@ -50,6 +53,7 @@ export class AccountsController {
 
   @Throttle(PAID_ROUTE_LIMIT)
   @Post('transfer')
+  @Access('writer')
   @ApiOperation({ summary: 'Transfer HBAR between Hedera accounts' })
   @ApiBody({ type: TransferHbarDto })
   @ApiResponse({

@@ -11,12 +11,20 @@ import { AccountsService } from './../src/accounts/accounts.service';
 import { AppModule } from './../src/app.module';
 import { enableAppCors } from './../src/cors';
 import { disablePoweredByHeader } from './../src/powered-by';
+import { TokenVerifier } from './../src/auth/token-verifier';
+import { createTestTokens } from './test-tokens';
 
 describe('AppController (e2e)', () => {
   let app: INestApplication<App>;
   let tempDir: string;
+  let tokens: Awaited<ReturnType<typeof createTestTokens>>;
+  // A writer may call every route, so these tests are about something else
+  // than the access: see access.e2e-spec.ts.
+  let writer: string;
 
-  beforeAll(() => {
+  beforeAll(async () => {
+    tokens = await createTestTokens();
+    writer = await tokens.bearer('writer');
     // Throwaway credentials: no .env file needed, and nothing real is used.
     const key = PrivateKey.generateED25519().toStringDer();
     process.env.HEDERA_ACCOUNT_ID = '0.0.1';
@@ -35,7 +43,10 @@ describe('AppController (e2e)', () => {
   beforeEach(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(TokenVerifier)
+      .useValue(tokens.verifier)
+      .compile();
 
     app = moduleFixture.createNestApplication();
     enableAppCors(app);
@@ -123,6 +134,7 @@ describe('AppController (e2e)', () => {
   it('/accounts/transfer (POST) rejects an empty body with 400', async () => {
     const response = await request(app.getHttpServer())
       .post('/accounts/transfer')
+      .set('Authorization', writer)
       .send({});
 
     expect(response.status).toBe(400);
@@ -133,6 +145,7 @@ describe('AppController (e2e)', () => {
   it('/accounts (POST) rejects a negative initial balance with 400', async () => {
     const response = await request(app.getHttpServer())
       .post('/accounts')
+      .set('Authorization', writer)
       .send({ initialBalance: -1 });
 
     expect(response.status).toBe(400);
@@ -143,6 +156,7 @@ describe('AppController (e2e)', () => {
   it('/accounts (POST) rejects a property that is not in the DTO with 400', async () => {
     const response = await request(app.getHttpServer())
       .post('/accounts')
+      .set('Authorization', writer)
       .send({ initialBalance: -1, extra: 'x' });
 
     expect(response.status).toBe(400);
@@ -152,9 +166,9 @@ describe('AppController (e2e)', () => {
 
   // The query is checked before any read of the database or call to Hedera.
   it('/tokens (GET) rejects a limit above 100 with 400', async () => {
-    const response = await request(app.getHttpServer()).get(
-      '/tokens?limit=500',
-    );
+    const response = await request(app.getHttpServer())
+      .get('/tokens?limit=500')
+      .set('Authorization', writer);
 
     expect(response.status).toBe(400);
     const body = response.body as { message: string[] };
@@ -189,7 +203,10 @@ describe('AppController (e2e)', () => {
       '/topics/0.0.1/messages',
     ])('%s (POST) accepts 10 requests per minute', async (url) => {
       const send = () =>
-        request(app.getHttpServer()).post(url).send({ extra: 'x' });
+        request(app.getHttpServer())
+          .post(url)
+          .set('Authorization', writer)
+          .send({ extra: 'x' });
 
       expect(await repeat(10, send)).toEqual(Array(10).fill(400));
       const response = await send().expect(429);
@@ -201,7 +218,10 @@ describe('AppController (e2e)', () => {
       jest
         .spyOn(app.get(AccountsService), 'getAccountInfo')
         .mockResolvedValue({} as never);
-      const send = () => request(app.getHttpServer()).get('/accounts/0.0.1');
+      const send = () =>
+        request(app.getHttpServer())
+          .get('/accounts/0.0.1')
+          .set('Authorization', writer);
 
       expect(await repeat(10, send)).toEqual(Array(10).fill(200));
       await send().expect(429);
@@ -209,7 +229,10 @@ describe('AppController (e2e)', () => {
 
     it('counts each route on its own', async () => {
       const send = (url: string) => () =>
-        request(app.getHttpServer()).post(url).send({ extra: 'x' });
+        request(app.getHttpServer())
+          .post(url)
+          .set('Authorization', writer)
+          .send({ extra: 'x' });
 
       await repeat(10, send('/accounts'));
       await send('/accounts')().expect(429);
@@ -220,7 +243,8 @@ describe('AppController (e2e)', () => {
       { url: '/tokens?limit=500', status: 400 },
       { url: '/topics/0.0.1/messages', status: 200 },
     ])('$url (GET) accepts 60 requests per minute', async ({ url, status }) => {
-      const send = () => request(app.getHttpServer()).get(url);
+      const send = () =>
+        request(app.getHttpServer()).get(url).set('Authorization', writer);
 
       expect(await repeat(60, send)).toEqual(Array(60).fill(status));
       await send().expect(429);
