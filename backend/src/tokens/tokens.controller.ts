@@ -1,6 +1,7 @@
 import { TokensService } from './tokens.service';
 import { Throttle } from '@nestjs/throttler';
 import { PAID_ROUTE_LIMIT } from '../rate-limit';
+import { Access } from '../auth/access';
 import {
   Body,
   Controller,
@@ -23,6 +24,7 @@ export class TokensController {
 
   @Throttle(PAID_ROUTE_LIMIT)
   @Post()
+  @Access('writer')
   @ApiOperation({ summary: 'Create a new HTS token on Hedera' })
   @ApiBody({ type: CreateTokenDto })
   @ApiResponse({ status: 201, description: 'Token successfully created' })
@@ -33,6 +35,7 @@ export class TokensController {
 
   @Throttle(PAID_ROUTE_LIMIT)
   @Post('associate')
+  @Access('writer')
   @ApiOperation({ summary: 'Associate a Hedera account with an HTS token' })
   @ApiBody({ type: AssociateTokenDto })
   @ApiResponse({
@@ -49,6 +52,7 @@ export class TokensController {
 
   @Throttle(PAID_ROUTE_LIMIT)
   @Post('transfer')
+  @Access('writer')
   @ApiOperation({ summary: 'Transfer HTS tokens between accounts' })
   @ApiBody({ type: TransferTokenDto })
   @ApiResponse({ status: 201, description: 'Token successfully transferred' })
@@ -61,6 +65,7 @@ export class TokensController {
   }
 
   @Get()
+  @Access('reader')
   @ApiOperation({
     summary: 'List the tokens created by this backend, newest first',
   })

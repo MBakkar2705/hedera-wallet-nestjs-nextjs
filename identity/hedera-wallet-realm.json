@@ -1,0 +1,35 @@
+{
+  "realm": "hedera-wallet",
+  "enabled": true,
+  "roles": {
+    "realm": [
+      { "name": "reader", "description": "Can read." },
+      { "name": "writer", "description": "Can read, create and send." }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "hedera-wallet-trial",
+      "name": "Trials by hand only",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "hedera-wallet-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "hedera-wallet-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ]
+}

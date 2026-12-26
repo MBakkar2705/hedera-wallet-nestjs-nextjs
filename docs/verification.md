@@ -190,9 +190,35 @@ The checks were made on 2026-12-24, on a Windows 11 machine with PowerShell and 
 | 12.34 | No private key and no new identifier in the changes | A script over the 30 files changed on the branch since `main` (commit `d4a7acf`), with the documents of part 12c | Observed (2026-12-24). No PEM block. The strings that have the form of a key are a `publicKey` in an example of api.md and the truncated examples of two DTOs, all three already on `main`. No account, token or topic ID that was not already on `main`; the only new strings of that form are version numbers in `pnpm-lock.yaml`. |
 | 12.35 | The links of the changed documents | A script over the relative links of the 12 Markdown files changed on the branch | Observed (2026-12-24). 160 links, each with its file and its anchor. The addresses on the web were not followed. |
 
+### Part 12d. The checks of the tokens in the backend
+
+The checks were made on 2026-12-25 and 2026-12-26, on a Windows 11 machine with PowerShell, unless another place is given. The decisions are in [ADR 0027](adr/0027-keycloak-and-vault-for-authentication-and-signing.md) and the answers in [api.md](api.md#sign-in-and-roles).
+
+| Id | What | Where and how | Result |
+|---|---|---|---|
+| 12.36 | The tests written before the code | The new tests run on the code as it was | Observed (2026-12-25 and 2026-12-26, outputs of the terminal). With a verifier that did nothing, 11 of its 13 tests failed. Before the guard, 28 end-to-end tests failed and 34 passed. Before the declarations of Swagger, 1 failed and 62 passed |
+| 12.37 | The tests of the code at the end of the part | Backend: `pnpm test:cov`, the end-to-end tests, the lint, the format check and the build | Observed (2026-12-26, outputs of the terminal). 12 suites and 108 tests passed, 63 end-to-end tests passed, lint, format check and build without error |
+| 12.38 | The lockfile and the audit | `git diff` of `pnpm-lock.yaml`; `pnpm audit` on a copy that holds `jose`, in the Linux environment of the session | Observed (2026-12-25). `jose` is the only package added. 30 advisories, none for `jose` |
+| 12.39 | Real tokens, with Keycloak in Docker | `curl.exe` against the backend in the Compose stack | Observed (2026-12-25). `GET /` without a token 200; `GET /tokens` without a token 401, with a reader 200, with a writer 200; `POST /accounts/transfer` with `{}`: reader 403, writer 400 |
+| 12.40 | Swagger | The page `/api` of the backend run on Windows (Node v22.23.4), Keycloak in Docker | Observed (2026-12-25). `GET /tokens` without a token 401 and with a reader 200; `POST /accounts/transfer` with a reader 403; `POST /topics` with a writer 201, which created a topic on the testnet |
+| 12.41 | Keycloak without Docker | The archives of Keycloak 26.8.4 and of the JDK 21.0.13+9 (Temurin) extracted into a folder of the user, started as in [getting-started.md](getting-started.md#without-docker-windows) | Observed (2026-12-26, outputs of the terminal and screenshot). The realm was imported and the first start took 67.2 s. The two accounts were created and given their passwords with `kcadm.bat` |
+| 12.42 | Real tokens, with Keycloak from its archive | `curl.exe` against the backend started with `pnpm --filter backend start` | Observed (2026-12-26). The same six codes as in 12.39 |
+| 12.43 | An account created in the console | A third account with the role `reader`, created by hand in the console of Keycloak, then its token used in Swagger | Observed (2026-12-26, screenshots). `GET /tokens` 200; `POST /topics` 403 `Your account is not allowed to do this.` |
+| 12.44 | The frontend without sign-in | The page `/tokens` of the frontend run with `next dev` | Observed (2026-12-26, screenshot). The list shows `Sign in first.` |
+| 12.45 | The runs of the CI | The list of runs of the workflow on GitHub, not signed in | Observed. Run #147 (the commit that adds the call to a protected route): success, 3 min 4 s (2026-12-25). Run #148: success, 2 min 43 s (2026-12-25). Run #149, the last commit of the code: success, 2 min 55 s (2026-12-26). The logs were not read, since they need a sign-in, with one exception: on a screenshot taken from a signed-in browser, the step `Call a protected route without and with a token` of run #149 shows `Without a token: 401` and `With the token of a reader: 200`, and the job `stack` took 2 min 47 s |
+| 12.46 | A token of another client | A token of the client `admin-cli` of the same realm, for the account `reader-demo`, sent to `GET /tokens` of the backend run on Windows, Keycloak from its archive | Observed (2026-12-26, output of the terminal). 401 `The token is not valid.`, where the token of `hedera-wallet-trial` got 200. The answer does not name the failed check. From the realm file, only `hedera-wallet-trial` adds the audience `hedera-wallet-api` |
+| 12.47 | An expired token of Keycloak | The same token of a reader sent twice, before and after its lifetime | Observed (2026-12-26, outputs of the terminal). Lifetime 300 s. 200 at 10:04:23, then 401 `The token is not valid.` at 10:10:08 |
+| 12.48 | The sign-in service stopped | A token taken just before Keycloak was stopped; the backend restarted, so that it held no key; then `GET /tokens` | Observed (2026-12-26, output of the terminal). 503 `The sign-in service cannot be reached.` |
+| 12.49 | Keycloak alone with Docker | `docker compose up -d keycloak keycloak-init`, after Keycloak from its archive was stopped | Observed (2026-12-26, outputs of the terminal). `keycloak` up on `127.0.0.1:8180`; `keycloak-init` exited with code 0 and reported the two accounts ready. The containers existed already (the accounts were reported as existing), so this was not a first start |
+| 12.50 | The backend on the machine with the Keycloak of Docker | `pnpm --filter backend start`, and `curl.exe` with a token of a reader given by the container | Observed (2026-12-26, output of the terminal). `GET /tokens` 200 |
+| 12.51 | The defence of Keycloak against guessing passwords | The console of Keycloak from its archive: Realm settings, Security defenses, Brute force detection | Observed (2026-12-26, screenshot). `Brute Force Mode` is `Disabled`. The realm file does not set it (from the code) |
+
 ## Not tested
 
 - The quick start from a clone made from GitHub.
+- The backend alone in a container with a Keycloak outside it.
+- A token of Keycloak with a wrong issuer: this refusal was tested with tokens made by the tests only.
+- The brute force detection of Keycloak turned on. It was seen disabled (12.51), and repeated wrong passwords were not tried.
 - The cases listed in "Not tested" of [api.md](api.md).
 - A failure of a unit test, of the lint, of the format check, of the end-to-end test or of a frontend step in the CI ([ci.md](ci.md)).
 - A real leak of a private key in a page: the five leak tests of the pages were not seen failing (10.7).

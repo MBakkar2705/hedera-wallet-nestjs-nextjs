@@ -1,5 +1,6 @@
 import { Controller, Get } from '@nestjs/common';
 import { AppService } from './app.service';
+import { Access } from './auth/access';
 import { SkipThrottle } from '@nestjs/throttler';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 
@@ -10,6 +11,7 @@ export class AppController {
 
   // No rate limit: Compose calls this route to check the health of the backend.
   @SkipThrottle()
+  @Access('public')
   @Get()
   @ApiOperation({
     summary: 'Default API route – verifies backend is reachable',
