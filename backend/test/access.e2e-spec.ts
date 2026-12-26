@@ -5,6 +5,7 @@ import {
   DiscoveryService,
   MetadataScanner,
 } from '@nestjs/core';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { Test } from '@nestjs/testing';
 import * as fs from 'fs';
 import * as os from 'os';
@@ -137,6 +138,30 @@ describe('Access to the routes (e2e)', () => {
     }
 
     expect(rules).toEqual(ROUTES);
+  });
+
+  it('announces in Swagger what each protected route may refuse', () => {
+    const { paths } = SwaggerModule.createDocument(
+      app,
+      new DocumentBuilder().build(),
+    );
+    const announced: Record<string, string[]> = {};
+    const expected: Record<string, string[]> = {};
+
+    for (const [route, rule] of Object.entries(ROUTES)) {
+      const [method, url] = route.split(' ');
+      // Swagger writes "{accountId}" where the route says ":accountId".
+      const operation =
+        paths[url.replace(/:(\w+)/g, '{$1}')]?.[
+          method.toLowerCase() as 'get' | 'post'
+        ];
+      announced[route] = Object.keys(operation?.responses ?? {}).filter(
+        (code) => ['401', '403', '503'].includes(code),
+      );
+      expected[route] = rule === 'public' ? [] : ['401', '403', '503'];
+    }
+
+    expect(announced).toEqual(expected);
   });
 
   it('lets anyone call GET /', async () => {
