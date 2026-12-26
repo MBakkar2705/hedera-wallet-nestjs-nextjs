@@ -4,16 +4,17 @@ What is left to do. Each open item is described in [backend-evolutions.md](backe
 
 ## Next lots
 
-The plan of the lots is in [backend-evolutions.md](backend-evolutions.md#plan-of-the-lots). Lot 11, Docker Compose, is made ([history.md](history.md#6-docker-compose-december-2026)). Lot 12 is started (its parts 12a, 12b and 12b+ are merged and 12c is written); lot 13 is not, and the branch names are indicative.
+The plan of the lots is in [backend-evolutions.md](backend-evolutions.md#plan-of-the-lots). Lot 11, Docker Compose, is made ([history.md](history.md#6-docker-compose-december-2026)). Lot 12 is started (its parts 12a, 12b, 12b+ and 12c are merged and 12d is written); lot 13 is not, and the branch names are indicative.
 
-- **Lot 12: security and authentication** (`feature/security`), in seven parts: 12a the threat model and ADR 0027 ([threat-model.md](threat-model.md), [ADR 0027](adr/0027-keycloak-and-vault-for-authentication-and-signing.md)), done; 12b the supply chain and the CI (items 40 and 41), done; 12c the hardening (item 38, upper bounds, a rate limit), written; 12d the checks of the tokens in the backend and the level 2 of the check of the stack in the CI (an API call that reads the database); 12e the sign-in in the frontend; 12f the operator key in Vault; 12g the keys of the accounts and the owner of each record (item 7).
+- **Lot 12: security and authentication** (`feature/security`), in seven parts: 12a the threat model and ADR 0027 ([threat-model.md](threat-model.md), [ADR 0027](adr/0027-keycloak-and-vault-for-authentication-and-signing.md)), done; 12b the supply chain and the CI (items 40 and 41), done; 12c the hardening (item 38, upper bounds, a rate limit), done; 12d the checks of the tokens in the backend and the level 2 of the check of the stack in the CI (an API call that reads the database), written; 12e the sign-in in the frontend (`feature/auth-frontend`); 12f the operator key in Vault; 12g the keys of the accounts and the owner of each record (item 7).
+- **12d and 12e together**: both are merged into `feature/authentication` first, and that branch is merged into `main` once the frontend can sign in. Until then `main` keeps the backend without sign-in.
 - **Dependency alerts**: part 12b+ corrected the dependency alerts (`fix/dependency-alerts`, merged on 2026-12-23). The ones that remain are accepted one by one in [known-vulnerabilities.md](known-vulnerabilities.md). On GitHub, 30 were open on 2026-12-24.
 - **Node.js 26**: the two pull requests of Dependabot that propose it (#21 and #22) are open. They fail because of `RUN corepack enable` (see [ci.md](ci.md)). Not decided.
 - **Lot 13: microservices** (`feature/microservices`). The last lot of the plan: the split of the backend into services.
 
 ## Open items
 
-Ten items are open. The number is the number of the item in `backend-evolutions.md`. "Not planned" means that the plan leaves the item out for now: it needs a product decision, a heavier change, or a closer look first.
+Eleven items are open. The number is the number of the item in `backend-evolutions.md`. "Not planned" means that the plan leaves the item out for now: it needs a product decision, a heavier change, or a closer look first.
 
 ### API
 
@@ -29,7 +30,7 @@ Ten items are open. The number is the number of the item in `backend-evolutions.
 
 | Item | In short | Plan |
 |---|---|---|
-| 7 | There is no authentication. Anyone who reaches the API can create tokens paid by the operator account, and private keys travel in request bodies. | Lot 12, parts 12d to 12g |
+| 7 | The backend asks for a token and a role since 12d, but the frontend cannot sign in yet, private keys travel in request bodies and the records have no owner. | Lot 12, parts 12e to 12g |
 
 ### Frontend
 
@@ -43,4 +44,5 @@ Ten items are open. The number is the number of the item in `backend-evolutions.
 
 | Item | In short | Plan |
 |---|---|---|
+| 12 | Jest warns that a worker process did not exit gracefully. Seen again on 2026-12-25; the cause is not known. | Open |
 | 34 | The private keys of the threshold test account were not kept. The association and the token transfer for a threshold account stay untested. | Open |

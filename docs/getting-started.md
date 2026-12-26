@@ -4,10 +4,11 @@ How to install, configure and run the wallet on the Hedera testnet. Use testnet 
 
 ## Prerequisites
 
-- **Node.js 22.** It is the version used by the CI (`.github/workflows/ci.yml`) and by the Docker images (`backend/Dockerfile` and `frontend/Dockerfile`). The repository does not declare a minimum version.
+- **Node.js 22, version 22.12 or later.** Node.js 22 is the version used by the CI (`.github/workflows/ci.yml`) and by the Docker images (`backend/Dockerfile` and `frontend/Dockerfile`). The backend is compiled to CommonJS and loads `jose`, an ES module, with `require`, which needs 22.12. The repository does not declare a minimum version.
 - **pnpm 10.11.0**, the version fixed by `packageManager` in the root `package.json`. With Corepack: `corepack enable`.
 - **A Hedera testnet account** for the backend: its account ID and its private key are the operator variables below.
-- **Docker**, with the `docker compose` command, only to run the backend and the frontend in containers.
+- **Keycloak 26.8.4**, the identity provider: with Docker, or from its archive with a JDK 21 (see [Keycloak](#keycloak)).
+- **Docker**, with the `docker compose` command, to run Keycloak, the backend and the frontend in containers. It is not needed with the archive of Keycloak.
 
 ## Install and run
 
@@ -26,6 +27,8 @@ pnpm --filter frontend dev
 
 The frontend listens on http://localhost:3001.
 
+Every route of the backend except `GET /` asks for a token of Keycloak, so Keycloak has to run too (see [Keycloak](#keycloak)). The frontend cannot sign in yet (part 12e): its calls are refused with `Sign in first.`.
+
 ## Environment variables
 
 The backend reads `backend/.env`. `dotenv` reads the file from the folder where the backend starts. With `pnpm run start`, that is `backend/`. Create it from the template, then fill in your own testnet values:
@@ -42,12 +45,105 @@ copy backend\.env.example backend\.env
 | `PORT` | no | `3000` | The port of the API. A value that is not an integer between 1 and 65535 stops the application at startup with `Invalid PORT "..."`. An empty value gives the default. |
 | `DATABASE_PATH` | no | `hedera-wallet.db` | The SQLite file. A relative path is relative to the folder the backend is started from (`backend/` with `pnpm run start`). An empty value gives the default. |
 | `MIRROR_NODE_URL` | no | `https://testnet.mirrornode.hedera.com` | The mirror node that gives the decimals of the tokens ([ADR 0024](adr/0024-decimals-of-the-tokens-from-the-mirror-node.md)). An empty value gives the default. |
+| `AUTH_ISSUER` | no | `http://localhost:8180/realms/hedera-wallet` | The address that the tokens must carry as their issuer. An empty value gives the default. |
+| `AUTH_AUDIENCE` | no | `hedera-wallet-api` | The audience that the tokens must carry. An empty value gives the default. |
+| `AUTH_JWKS_URL` | no | the issuer followed by `/protocol/openid-connect/certs` | Where the backend reads the public keys of Keycloak. `compose.yaml` sets it for the backend container. |
 
 If `HEDERA_ACCOUNT_ID` or `HEDERA_PRIVATE_KEY` is missing or empty, the application stops at startup with `Missing environment variable(s): ` followed by the names of the missing ones. `OPERATOR_ID` and `OPERATOR_KEY`, read before [ADR 0017](adr/0017-one-operator-account-and-one-shared-hedera-client.md), are no longer read: an older `.env` can keep them.
 
 The frontend has one variable, `NEXT_PUBLIC_API_URL`, with the default `http://localhost:3000`. It is read in one place, `frontend/lib/api.ts`. A `NEXT_PUBLIC_` variable is readable by any visitor of the site: only the address of the API goes there, never a secret. It has to be set when `PORT` is changed. In the Docker image, it is the build argument of the same name ([ADR 0026](adr/0026-docker-compose.md)).
 
 The observations made on these variables (commands, dates, results) are in items 9 and 10 of [backend-evolutions.md](backend-evolutions.md) and in the notes of [ADR 0017](adr/0017-one-operator-account-and-one-shared-hedera-client.md). The choice of the variables is in [ADR 0007](adr/0007-environment-variables.md).
+
+## Keycloak
+
+Keycloak holds the accounts of the users and gives the tokens that the backend checks ([ADR 0027](adr/0027-keycloak-and-vault-for-authentication-and-signing.md)). The file [`identity/hedera-wallet-realm.json`](../identity/hedera-wallet-realm.json) describes the realm `hedera-wallet`. It holds no password and no account.
+
+| What | Value |
+|---|---|
+| Roles | `reader` can read. `writer` can read, create and send. |
+| Client `hedera-wallet-trial` | For trials by hand only: a name and a password give a token. It adds the audience `hedera-wallet-api`. |
+| Demo accounts | `reader-demo` and `writer-demo`. They are created after the start, with a password chosen on the machine. |
+| Address | http://localhost:8180, and the console on http://localhost:8180/admin |
+
+It runs in development mode (`start-dev`), over HTTP, for a demonstration only. Both ways below use the port 8180, so only one Keycloak runs at a time.
+
+### With Docker
+
+Create a file `.env` at the root of the repository with two values of your own. It is ignored by Git, and `docker compose` stops if one of them is missing.
+
+| Variable | Effect |
+|---|---|
+| `KC_BOOTSTRAP_ADMIN_PASSWORD` | The password of the administrator `admin` of Keycloak. |
+| `DEMO_USER_PASSWORD` | The password of `reader-demo` and `writer-demo`. |
+
+The service `keycloak` of `compose.yaml` imports the realm, and the service `keycloak-init` creates the two accounts and stops. `docker compose up -d --build` starts them with the backend and the frontend. To start Keycloak alone, with the backend run on the machine:
+
+```powershell
+docker compose up -d keycloak keycloak-init
+```
+
+### Without Docker (Windows)
+
+Download `keycloak-26.8.4.zip` from the releases of Keycloak and the `.zip` archive of a JDK 21 (Eclipse Temurin, Windows x64), and extract both into `$HOME\tools`. Nothing is installed, and the Java of the machine is not changed. The folder name of the JDK below is the one of the version that was used.
+
+Choose the password of the administrator. It is typed hidden. Paste this line alone:
+
+```powershell
+$env:KC_BOOTSTRAP_ADMIN_PASSWORD = [Net.NetworkCredential]::new('', (Read-Host 'Keycloak admin password' -AsSecureString)).Password
+```
+
+Then, from the root of the repository, copy the realm and start Keycloak in a new window:
+
+```powershell
+$jdk = "$HOME\tools\jdk-21.0.13+9"
+$kc = "$HOME\tools\keycloak-26.8.4"
+New-Item -ItemType Directory -Force "$kc\data\import" | Out-Null
+Copy-Item .\identity\hedera-wallet-realm.json "$kc\data\import\" -Force
+$cmd = "`$env:JAVA_HOME = '$jdk'; `$env:KC_BOOTSTRAP_ADMIN_USERNAME = 'admin'; & '$kc\bin\kc.bat' start-dev --import-realm --http-port=8180 --http-host=127.0.0.1 --hostname=http://localhost:8180"
+Start-Process powershell -ArgumentList "-NoExit -Command `"$cmd`""
+```
+
+When the new window shows `started in`, create the two accounts from the first window. The first command asks for the password of the administrator:
+
+```powershell
+$env:JAVA_HOME = "$HOME\tools\jdk-21.0.13+9"
+$kcadm = "$HOME\tools\keycloak-26.8.4\bin\kcadm.bat"
+$cfg = "$env:TEMP\kcadm.config"
+& $kcadm config credentials --server http://localhost:8180 --realm master --user admin --config $cfg
+```
+
+```powershell
+& $kcadm create users -r hedera-wallet -s username=reader-demo -s enabled=true -s email=reader-demo@example.com -s emailVerified=true -s firstName=Reader -s lastName=Demo --config $cfg
+& $kcadm add-roles -r hedera-wallet --uusername reader-demo --rolename reader --config $cfg
+& $kcadm create users -r hedera-wallet -s username=writer-demo -s enabled=true -s email=writer-demo@example.com -s emailVerified=true -s firstName=Writer -s lastName=Demo --config $cfg
+& $kcadm add-roles -r hedera-wallet --uusername writer-demo --rolename writer --config $cfg
+```
+
+Give each account a password. Run these two lines one at a time, since each one asks for it:
+
+```powershell
+& $kcadm set-password -r hedera-wallet --username reader-demo --config $cfg
+```
+
+```powershell
+& $kcadm set-password -r hedera-wallet --username writer-demo --config $cfg
+```
+
+Then remove the session of the administrator with `Remove-Item $cfg`. An account can also be created in the console: fill in the user name, the email, the first name and the last name, set "Email verified", set a password with "Temporary" off, and assign the role `reader` or `writer`. Ctrl+C in the window of Keycloak stops it.
+
+### Get a token and call the API
+
+```powershell
+$pw = [Net.NetworkCredential]::new('', (Read-Host 'Demo password' -AsSecureString)).Password
+```
+
+```powershell
+$token = (Invoke-RestMethod -Method Post -Uri http://localhost:8180/realms/hedera-wallet/protocol/openid-connect/token -Body @{ grant_type='password'; client_id='hedera-wallet-trial'; username='reader-demo'; password=$pw }).access_token
+curl.exe -s -H "Authorization: Bearer $token" http://localhost:3000/tokens
+```
+
+In Swagger, the button "Authorize" takes the token. `$token | Set-Clipboard` copies it without showing it. A token is short-lived, and it must not be pasted in a message or a file.
 
 ## The frontend
 
@@ -76,7 +172,9 @@ The database is in the named volume `wallet-data`. `docker compose down` stops a
 
 The frontend calls the API at the address given to the build argument `NEXT_PUBLIC_API_URL` (`http://localhost:3000` in `compose.yaml`). Changing it means building the frontend image again.
 
-`compose.yaml` is for a local demo on the testnet: there is no authentication, and the private keys go in request bodies (item 7 of [backend-evolutions.md](backend-evolutions.md)). The choices are in [ADR 0026](adr/0026-docker-compose.md) and the observations in [verification.md](verification.md).
+The stack also starts Keycloak on http://localhost:8180 and needs the root `.env` of [Keycloak](#with-docker).
+
+`compose.yaml` is for a local demo on the testnet: the frontend cannot sign in yet, everything goes over HTTP, and the private keys go in request bodies (item 7 of [backend-evolutions.md](backend-evolutions.md)). The choices are in [ADR 0026](adr/0026-docker-compose.md) and the observations in [verification.md](verification.md).
 
 ## Run the backend in a container
 
@@ -87,6 +185,8 @@ docker build -f backend/Dockerfile -t hedera-wallet .
 docker run --rm --init -p 3000:3000 --env-file backend/.env hedera-wallet
 ```
 
+From the code and not tested: a container started this way looks for the keys of Keycloak on its own `localhost`, so it would answer 503 on every route but `GET /`. `AUTH_JWKS_URL` has to give an address of Keycloak that the container can reach.
+
 The image does not contain the credentials: `.dockerignore` excludes the `.env` files and the `.db` files, and the two operator variables are given at run time. Without them, the application stops at startup. The image is multi-stage, runs as the user `node` and exposes port 3000. The `--init` option is needed for Ctrl+C to stop the container ([ADR 0005](adr/0005-docker-image-for-the-backend.md), item 15 of [backend-evolutions.md](backend-evolutions.md)). The container needs access to the mirror node over HTTPS ([ADR 0024](adr/0024-decimals-of-the-tokens-from-the-mirror-node.md)).
 
 ## Layout of the repository
@@ -94,8 +194,8 @@ The image does not contain the credentials: `.dockerignore` excludes the `.env` 
 ```text
 hedera-wallet-nestjs-nextjs/
 ├── backend/
-│   ├── src/            NestJS source: accounts/, tokens/, topics/, hedera/, config.ts, cors.ts, main.ts
-│   ├── test/           end-to-end test
+│   ├── src/            NestJS source: accounts/, tokens/, topics/, hedera/, auth/, config.ts, cors.ts, main.ts
+│   ├── test/           end-to-end tests
 │   ├── Dockerfile
 │   └── package.json    and the configuration files of the backend
 ├── frontend/
@@ -107,6 +207,7 @@ hedera-wallet-nestjs-nextjs/
 │   ├── Dockerfile.dockerignore
 │   └── package.json    and the configuration files of the frontend
 ├── docs/               documentation, ADRs in docs/adr/
+├── identity/           the realm of Keycloak and the script of the demo accounts
 ├── .github/workflows/ci.yml
 ├── compose.yaml
 ├── CLAUDE.md
