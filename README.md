@@ -10,7 +10,7 @@ This project is built with the assistance of Claude (Anthropic), under my superv
 
 ## What it does
 
-- **Sign-in in the API**: every route but `GET /` asks for a token of Keycloak with the role `reader` or `writer`. The web interface cannot sign in yet, so its calls are refused.
+- **Sign-in with Keycloak**: the web interface signs the user in (authorization code with PKCE), and every route of the API but `GET /` asks for a token with the role `reader` or `writer`. A reader does not see the forms that create or send.
 - **11 routes**: create an account and read its balance, its tokens and its key, send HBAR, create a token, associate an account with it and send it, create a topic, send a message to it and list the messages that the backend stores. The routes are in [docs/api.md](docs/api.md) and in Swagger (`/api`).
 - **4 screens** in the web interface: accounts, transfer, tokens and topics. The private key of the account that signs is typed in the page and kept in memory only.
 - **A local SQLite database** with 6 tables, where the backend keeps what it creates ([docs/data-model.md](docs/data-model.md)).
@@ -24,6 +24,7 @@ Below, the Accounts page of the web interface.
 ```mermaid
 flowchart LR
     U[Browser] -->|3001: pages| F[Frontend<br/>Next.js]
+    U -->|8180: sign-in| K
     U -->|3000: API calls| A[Backend<br/>NestJS]
     A -->|Hedera SDK| H[Hedera testnet]
     A --> D[(SQLite)]
@@ -40,20 +41,21 @@ You need Node.js 22.12 or later, Keycloak 26.8.4 (with Docker or from its archiv
 1. Create the file of the credentials from its template: `copy backend\.env.example backend\.env` (PowerShell). The file `.env` is ignored by Git.
 2. Fill in `HEDERA_ACCOUNT_ID` and `HEDERA_PRIVATE_KEY` with a testnet account.
 3. From the root of the repository: `pnpm install`.
-4. Start Keycloak and create the demo accounts: see [Keycloak](docs/getting-started.md#keycloak).
+4. Start Keycloak and create the two demo accounts. With Docker: create a file `.env` at the root of the repository with `KC_BOOTSTRAP_ADMIN_PASSWORD` and `DEMO_USER_PASSWORD`, two passwords of your own, then run `docker compose up -d keycloak keycloak-init`. Without Docker: see [Keycloak](docs/getting-started.md#keycloak).
 5. Start the backend: `pnpm run start`. It listens on http://localhost:3000 and Swagger is on `/api`.
 6. In a second terminal, start the frontend: `pnpm --filter frontend dev`, then open http://localhost:3001.
+7. Click **Sign in**. `writer-demo` can read, create and send; `reader-demo` can only read. The password of both is the value of `DEMO_USER_PASSWORD`, or the one given to each account without Docker.
 
 Tried on Windows 11 with PowerShell. The CI runs the checks on Linux, but it does not run the application against the testnet. The variables, Docker, Docker Compose (the backend and the frontend in containers) and the layout of the repository: [docs/getting-started.md](docs/getting-started.md).
 
 ## What is shown
 
-Figures observed on 2026-12-26 (the backend) and on 2026-12-15 (the frontend). The commands and the details are in [docs/testing.md](docs/testing.md) and [docs/ci.md](docs/ci.md).
+Figures observed on 2026-12-26 (the backend) and on 2026-12-28 (the frontend). The commands and the details are in [docs/testing.md](docs/testing.md) and [docs/ci.md](docs/ci.md).
 
 - **108 unit tests** in 12 suites, all passed. They run without network, credentials or database file.
 - **63 end-to-end tests**, all passed, on a temporary database, without Keycloak.
 - **Coverage of the unit tests**: 99.72 % of statements, 97.02 % of branches, 97.77 % of functions and 99.69 % of lines. No minimum is required.
-- **346 frontend tests** in 20 suites, all passed. Coverage of the files of the report: 92.39 % of statements, 96.93 % of branches, 96 % of functions and 92.39 % of lines. Three files have no test.
+- **408 frontend tests** in 27 suites, all passed. Coverage of the files of the report: 93.29 % of statements, 96.63 % of branches, 96.62 % of functions and 93.29 % of lines. Three files have no test.
 - **Lint, format check and build** of the backend and the frontend: all ended with exit code 0.
 - **CI**: one workflow with three jobs (the tests, the build of the two Docker images, and the start of the stack with a check that the services answer and that a protected route refuses a call without a token), on every push and every pull request. The state of `main` is the badge at the top. The runs observed are in [docs/ci.md](docs/ci.md).
 
@@ -64,7 +66,7 @@ The design decisions are recorded in the [ADRs](docs/adr/README.md), each with w
 What the project does not do or has not proven, by theme. Each point is detailed in [docs/next-steps.md](docs/next-steps.md), in the item of [docs/backend-evolutions.md](docs/backend-evolutions.md) or in the section "Not proven" of the ADR concerned. What was checked and what was not is in [docs/verification.md](docs/verification.md).
 
 - **Scope**: a demonstration on the Hedera testnet. It must not be used with real funds ([ADR 0009](docs/adr/0009-private-keys-in-the-frontend.md)).
-- **Security**: the API asks for a token and a role, but the web interface cannot sign in yet, so it cannot use the API (item 7). Private keys travel in request bodies and are typed in a web page, where a script of the page can read them. The records have no owner. Keycloak runs in development mode, over HTTP.
+- **Security**: the API asks for a token and a role, and the web interface signs in with Keycloak (item 7). Private keys travel in request bodies and are typed in a web page, where a script of the page can read them. The records have no owner. Keycloak runs in development mode, over HTTP.
 - **Keys**: for an account whose key is a list or a threshold key, an ECDSA key of 64 hexadecimal characters is refused with `INVALID_SIGNATURE`. The DER form works ([ADR 0023](docs/adr/0023-private-key-read-with-the-type-of-the-account.md)).
 - **API**: the treasury of a new token is always the operator account, an HBAR transfer needs at least 1 HBAR, and tokens are created with 0 decimals (items 6 and 8). A token transfer takes the smallest unit of the token (item 33). The messages of a topic come from the local database only (item 14). The decimals of the tokens come from the public mirror node. When it cannot be read, `decimals` and `amount` are `null` ([ADR 0024](docs/adr/0024-decimals-of-the-tokens-from-the-mirror-node.md)).
 - **Data**: the SQLite file is local. At startup TypeORM creates the missing tables (`synchronize: true`), and there is no migration ([ADR 0021](docs/adr/0021-explicit-table-names-and-a-new-database.md)).

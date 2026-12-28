@@ -11,7 +11,7 @@ Claude writes the code in `backend/`, `frontend/` and `docs/`, after a detailed 
 ## Commands (backend)
 
 - Install: `pnpm install`
-- Test: `pnpm test` at the repo root runs the backend tests (10 suites, 84 tests; all must pass)
+- Test: `pnpm test` at the repo root runs the backend tests (12 suites, 108 tests; all must pass)
 
 ## Commands (frontend)
 
@@ -19,12 +19,12 @@ Claude writes the code in `backend/`, `frontend/` and `docs/`, after a detailed 
 - Lint: `pnpm --filter frontend lint`
 - Format check: `pnpm --filter frontend format:check` (`pnpm --filter frontend format` rewrites the files)
 - Build: `pnpm --filter frontend build`
-- Test: `pnpm --filter frontend test` (20 suites, 346 tests; all must pass). `pnpm --filter frontend test:cov` adds a coverage report.
+- Test: `pnpm --filter frontend test` (27 suites, 408 tests; all must pass). `pnpm --filter frontend test:cov` adds a coverage report.
 
 ## Rules
 
 - Never read, create or print any `.env` file (including `.env.local`) or any private key.
-- Never put a secret in frontend code. Anything prefixed `NEXT_PUBLIC_` is readable by any visitor: only the API base URL may go there, never `HEDERA_ACCOUNT_ID`, `HEDERA_PRIVATE_KEY` or any private key.
+- Never put a secret in frontend code. Anything prefixed `NEXT_PUBLIC_` is readable by any visitor: only the API base URL and the address of the Keycloak realm may go there, never `HEDERA_ACCOUNT_ID`, `HEDERA_PRIVATE_KEY` or any private key.
 - Some backend endpoints take a private key in the request body (Hedera testnet demo only). In the frontend, keys stay in page memory only: never in `localStorage`, `sessionStorage`, cookies, URLs or logs.
 - Before writing any file, give me a detailed plan: the files to change, what changes in each, why, and which tests are affected. Write only the files named in the plan I approved. After writing, show the diff and explain each choice.
 - Do not modify `.github/`, the root `package.json` or `pnpm-workspace.yaml` unless I explicitly ask, naming the file. `pnpm-lock.yaml` changes only through `pnpm install` when a dependency is added, and Claude tells me.
