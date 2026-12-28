@@ -73,7 +73,7 @@ describe("RequireSignIn", () => {
   );
 
   it("shows the page to a user who is signed in", () => {
-    setAuth({ status: "signedIn", userName: "reader-demo" });
+    setAuth({ status: "signedIn", userName: "reader-demo", canWrite: false });
 
     render(page("/tokens"));
 
@@ -112,7 +112,7 @@ describe("RequireSignIn", () => {
   });
 
   it("forgets the active account when the user is signed out", () => {
-    setAuth({ status: "signedIn", userName: "writer-demo" });
+    setAuth({ status: "signedIn", userName: "writer-demo", canWrite: true });
     const { rerender } = render(page("/tokens"));
     expect(screen.getByText("active 0.0.5")).toBeInTheDocument();
 

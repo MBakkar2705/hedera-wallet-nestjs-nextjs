@@ -20,6 +20,7 @@ import { Callout } from "@/components/ui/Callout";
 import { CodeValue } from "@/components/ui/CodeValue";
 import { Field, Input } from "@/components/ui/Field";
 import { PageHeader, Panel, PanelList } from "@/components/ui/Panel";
+import { WriterOnly } from "@/components/WriterOnly";
 
 export default function AccountsPage() {
   const { activate } = useActiveAccount();
@@ -156,18 +157,20 @@ export default function AccountsPage() {
           title="Create an account"
           description="A new testnet account with the initial balance you choose."
         >
-          <form onSubmit={handleCreate} className="flex flex-col gap-4">
-            <Field label="Initial balance (HBAR)">
-              <Input
-                value={balanceInput}
-                onChange={(event) => setBalanceInput(event.target.value)}
-                inputMode="decimal"
-              />
-            </Field>
-            <Button type="submit" disabled={creating}>
-              {creating ? "Creating..." : "Create account"}
-            </Button>
-          </form>
+          <WriterOnly>
+            <form onSubmit={handleCreate} className="flex flex-col gap-4">
+              <Field label="Initial balance (HBAR)">
+                <Input
+                  value={balanceInput}
+                  onChange={(event) => setBalanceInput(event.target.value)}
+                  inputMode="decimal"
+                />
+              </Field>
+              <Button type="submit" disabled={creating}>
+                {creating ? "Creating..." : "Create account"}
+              </Button>
+            </form>
+          </WriterOnly>
 
           {createError && <Callout tone="danger">{createError}</Callout>}
 
@@ -281,32 +284,34 @@ export default function AccountsPage() {
           title="Use an existing account"
           description={`Kept in memory only. Forgotten when you click Forget, after ${INACTIVITY_LIMIT_MINUTES} minutes without a click or key press, or when you reload the page.`}
         >
-          <form onSubmit={handleActivate} className="flex flex-col gap-4">
-            <Field label="Account ID">
-              <Input
-                value={activateIdInput}
-                onChange={(event) => setActivateIdInput(event.target.value)}
-                placeholder="0.0.123456"
-              />
-            </Field>
-            <Field label="Private key (testnet only)">
-              {/* Not type="password": the browser would offer to save the key
-                  in its password manager. The characters are hidden with CSS. */}
-              <Input
-                className="[-webkit-text-security:disc]"
-                type="text"
-                autoComplete="off"
-                autoCapitalize="off"
-                autoCorrect="off"
-                spellCheck={false}
-                value={activateKeyInput}
-                onChange={(event) => setActivateKeyInput(event.target.value)}
-              />
-            </Field>
-            <Button type="submit" disabled={activating}>
-              {activating ? "Checking..." : "Use this account"}
-            </Button>
-          </form>
+          <WriterOnly>
+            <form onSubmit={handleActivate} className="flex flex-col gap-4">
+              <Field label="Account ID">
+                <Input
+                  value={activateIdInput}
+                  onChange={(event) => setActivateIdInput(event.target.value)}
+                  placeholder="0.0.123456"
+                />
+              </Field>
+              <Field label="Private key (testnet only)">
+                {/* Not type="password": the browser would offer to save the key
+                    in its password manager. The characters are hidden with CSS. */}
+                <Input
+                  className="[-webkit-text-security:disc]"
+                  type="text"
+                  autoComplete="off"
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  value={activateKeyInput}
+                  onChange={(event) => setActivateKeyInput(event.target.value)}
+                />
+              </Field>
+              <Button type="submit" disabled={activating}>
+                {activating ? "Checking..." : "Use this account"}
+              </Button>
+            </form>
+          </WriterOnly>
 
           {activateError && <Callout tone="danger">{activateError}</Callout>}
         </Panel>

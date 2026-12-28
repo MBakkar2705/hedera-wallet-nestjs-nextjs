@@ -25,7 +25,11 @@ describe("AuthControls", () => {
   });
 
   it("shows who is signed in and offers to sign out", async () => {
-    renderControls({ status: "signedIn", userName: "writer-demo" });
+    renderControls({
+      status: "signedIn",
+      userName: "writer-demo",
+      canWrite: true,
+    });
 
     expect(screen.getByText("writer-demo")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));

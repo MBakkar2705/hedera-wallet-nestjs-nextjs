@@ -10,12 +10,13 @@ import {
 } from "react";
 import type { User } from "oidc-client-ts";
 import { setAccessToken } from "./auth-token";
+import { hasWriterRole } from "./roles";
 import { getUserManager } from "./user-manager";
 
 export type AuthState =
   | { status: "loading" }
   | { status: "signedOut"; reason?: "expired" | "unreachable" }
-  | { status: "signedIn"; userName: string };
+  | { status: "signedIn"; userName: string; canWrite: boolean };
 
 export interface Auth {
   state: AuthState;
@@ -39,6 +40,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setState({
         status: "signedIn",
         userName: user.profile.preferred_username ?? "",
+        canWrite: hasWriterRole(user.access_token),
       });
     }
 

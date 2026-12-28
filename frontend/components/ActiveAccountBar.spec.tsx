@@ -6,7 +6,13 @@ import {
   useActiveAccount,
   type ActiveAccount,
 } from "@/lib/active-account";
+import { useAuth } from "@/lib/auth";
+import { signedInAs } from "@/lib/test-utils";
 import { ActiveAccountBar } from "./ActiveAccountBar";
+
+jest.mock("@/lib/auth", () => ({ useAuth: jest.fn() }));
+
+beforeEach(() => jest.mocked(useAuth).mockReturnValue(signedInAs(true)));
 
 const ACCOUNT: ActiveAccount = {
   accountId: "0.0.5",
@@ -67,5 +73,13 @@ describe("ActiveAccountBar", () => {
     const link = screen.getByRole("link", { name: "No active account" });
     expect(link).toBeInTheDocument();
     expect(screen.queryByText("0.0.5")).not.toBeInTheDocument();
+  });
+
+  it("shows nothing to a reader, who has no account to choose", () => {
+    jest.mocked(useAuth).mockReturnValue(signedInAs(false));
+
+    const { container } = renderBar();
+
+    expect(container).toBeEmptyDOMElement();
   });
 });

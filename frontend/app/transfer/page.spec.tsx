@@ -1,5 +1,6 @@
-import { act, screen } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useAuth } from "@/lib/auth";
 import { ApiError } from "@/lib/api";
 import { transferHbar, type TransferHbarResult } from "@/lib/transfer";
 import {
@@ -9,6 +10,8 @@ import {
   TEST_ACCOUNT,
   watchLeaks,
   type User,
+  signedInAs,
+  getPanel,
 } from "@/lib/test-utils";
 import TransferPage from "./page";
 
@@ -53,6 +56,13 @@ afterEach(() => {
   jest.resetAllMocks();
   jest.restoreAllMocks();
 });
+
+jest.mock("@/lib/auth", () => ({ useAuth: jest.fn() }));
+const READ_ONLY =
+  "Your account can only read. This action needs the writer role.";
+
+// The forms are tested as a writer sees them. What a reader sees is at the end.
+beforeEach(() => jest.mocked(useAuth).mockReturnValue(signedInAs(true)));
 
 describe("TransferPage", () => {
   it("shows the title of the page", () => {
@@ -247,6 +257,20 @@ describe("TransferPage", () => {
 
       expect(await screen.findByRole("alert")).toHaveTextContent("Too bad.");
       expect(screen.queryByText("Status: SUCCESS")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("for a reader", () => {
+    beforeEach(() => jest.mocked(useAuth).mockReturnValue(signedInAs(false)));
+
+    it("shows a message instead of the form", () => {
+      renderWithAccount(<TransferPage />);
+
+      const panel = within(getPanel("Send HBAR"));
+      expect(panel.getByText(READ_ONLY)).toBeInTheDocument();
+      expect(panel.queryByRole("button")).not.toBeInTheDocument();
+      expect(panel.queryByRole("textbox")).not.toBeInTheDocument();
+      expect(panel.queryByRole("link")).not.toBeInTheDocument();
     });
   });
 });
