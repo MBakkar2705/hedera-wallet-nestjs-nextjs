@@ -111,6 +111,18 @@ describe("RequireSignIn", () => {
     ).toBeInTheDocument();
   });
 
+  it.each([
+    ["expired", "Your session has ended. Sign in again."],
+    ["unreachable", "The sign-in service cannot be reached."],
+  ] as const)("says it on the home page too (%s)", (reason, message) => {
+    setAuth({ status: "signedOut", reason });
+
+    render(page("/"));
+
+    expect(screen.getByText(message)).toBeInTheDocument();
+    expect(screen.getByText("content")).toBeInTheDocument();
+  });
+
   it("forgets the active account when the user is signed out", () => {
     setAuth({ status: "signedIn", userName: "writer-demo", canWrite: true });
     const { rerender } = render(page("/tokens"));

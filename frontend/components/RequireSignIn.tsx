@@ -24,9 +24,24 @@ export function RequireSignIn({ children }: { children: ReactNode }) {
     if (state.status === "signedOut" && account) forget();
   }, [state.status, account, forget]);
 
-  if (OPEN_PAGES.includes(pathname) || state.status === "signedIn") {
-    return children;
+  const reason = state.status === "signedOut" ? state.reason : undefined;
+
+  // The same structure whatever the state: the callback page must not be
+  // mounted a second time.
+  if (OPEN_PAGES.includes(pathname)) {
+    return (
+      <>
+        {reason && (
+          <p role="alert" className="mx-auto w-full max-w-4xl px-6 pt-6">
+            {MESSAGES[reason]}
+          </p>
+        )}
+        {children}
+      </>
+    );
   }
+
+  if (state.status === "signedIn") return children;
 
   return (
     <main className="mx-auto w-full max-w-4xl flex-1 px-6 py-10">
