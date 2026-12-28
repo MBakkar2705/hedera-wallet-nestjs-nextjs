@@ -10,7 +10,11 @@ export function AuthControls() {
   if (state.status === "loading") return null;
 
   if (state.status === "signedOut") {
-    return <Button onClick={signIn}>Sign in</Button>;
+    return (
+      <Button onClick={signIn} disabled={state.signingIn}>
+        {state.signingIn ? "Signing in…" : "Sign in"}
+      </Button>
+    );
   }
 
   return (

@@ -15,7 +15,11 @@ import { getUserManager } from "./user-manager";
 
 export type AuthState =
   | { status: "loading" }
-  | { status: "signedOut"; reason?: "expired" | "unreachable" }
+  | {
+      status: "signedOut";
+      reason?: "expired" | "unreachable";
+      signingIn?: boolean;
+    }
   | { status: "signedIn"; userName: string; canWrite: boolean };
 
 export interface Auth {
@@ -70,12 +74,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signIn: () => {
         // The page leaves for Keycloak. It stays here if Keycloak cannot be
         // reached.
+        setState({ status: "signedOut", signingIn: true });
         getUserManager()
           .signinRedirect()
-          .catch(() => {
-            setAccessToken(null);
-            setState({ status: "signedOut", reason: "unreachable" });
-          });
+          .then(
+            // Resolves only if the browser comes back to this page with Back.
+            () => setState({ status: "signedOut" }),
+            () => {
+              setAccessToken(null);
+              setState({ status: "signedOut", reason: "unreachable" });
+            },
+          );
       },
       signOut: () => {
         // Ends the session at Keycloak too. If Keycloak cannot be reached,

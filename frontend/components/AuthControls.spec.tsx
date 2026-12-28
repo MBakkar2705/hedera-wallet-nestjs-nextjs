@@ -24,6 +24,12 @@ describe("AuthControls", () => {
     expect(signIn).toHaveBeenCalledTimes(1);
   });
 
+  it("shows that the sign-in is on its way", () => {
+    renderControls({ status: "signedOut", signingIn: true });
+
+    expect(screen.getByRole("button", { name: "Signing in…" })).toBeDisabled();
+  });
+
   it("shows who is signed in and offers to sign out", async () => {
     renderControls({
       status: "signedIn",

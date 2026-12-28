@@ -57,6 +57,7 @@ function Probe() {
         {state.status}
         {state.status === "signedIn" && ` as ${state.userName}`}
         {state.status === "signedOut" && state.reason && ` ${state.reason}`}
+        {state.status === "signedOut" && state.signingIn && " signing in"}
       </p>
       {state.status === "signedIn" && (
         <p>{state.canWrite ? "may write" : "may only read"}</p>
@@ -111,6 +112,25 @@ describe("AuthProvider", () => {
     await userEvent.click(screen.getByRole("button", { name: "in" }));
 
     expect(manager.signinRedirect).toHaveBeenCalledTimes(1);
+  });
+
+  it("says that it is signing in until the page leaves", async () => {
+    manager.signinRedirect.mockReturnValue(new Promise(() => {}));
+    await renderProvider();
+
+    await userEvent.click(screen.getByRole("button", { name: "in" }));
+
+    expect(screen.getByText("signedOut signing in")).toBeInTheDocument();
+  });
+
+  // The library's promise resolves when the browser comes back with Back.
+  it("offers to sign in again when the browser comes back", async () => {
+    manager.signinRedirect.mockResolvedValue(undefined);
+    await renderProvider();
+
+    await userEvent.click(screen.getByRole("button", { name: "in" }));
+
+    expect(screen.getByText("signedOut")).toBeInTheDocument();
   });
 
   it("says that the sign-in service cannot be reached", async () => {
