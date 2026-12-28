@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { API_BASE_URL } from "@/lib/api";
+import { AUTH_AUTHORITY } from "@/lib/auth-config";
 
 // "Content-Security-Policy-Report-Only" reports what the policy would block
 // in the browser console, and blocks nothing. "Content-Security-Policy"
@@ -22,8 +23,8 @@ export function proxy(request: NextRequest) {
     `style-src 'self' ${isDev ? "'unsafe-inline'" : `'nonce-${nonce}'`}`,
     "img-src 'self' blob: data:",
     "font-src 'self'",
-    // The browser may only call this application and the API.
-    `connect-src 'self' ${API_BASE_URL}`,
+    // The browser may only call this application, the API and Keycloak.
+    `connect-src 'self' ${API_BASE_URL} ${new URL(AUTH_AUTHORITY).origin}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

@@ -2,6 +2,7 @@
 
 import { NextRequest } from "next/server";
 import { API_BASE_URL } from "@/lib/api";
+import { AUTH_AUTHORITY } from "@/lib/auth-config";
 import { proxy } from "./proxy";
 
 const POLICY_HEADER = "Content-Security-Policy";
@@ -50,9 +51,9 @@ describe("proxy", () => {
     expect(policyOf().split("; ")).toContain(expected);
   });
 
-  it("only allows the application and the API to be called", () => {
+  it("only allows the application, the API and Keycloak to be called", () => {
     expect(directive(policyOf(), "connect-src")).toBe(
-      `connect-src 'self' ${API_BASE_URL}`,
+      `connect-src 'self' ${API_BASE_URL} ${new URL(AUTH_AUTHORITY).origin}`,
     );
   });
 
