@@ -26,6 +26,7 @@ import { Callout } from "@/components/ui/Callout";
 import { CodeValue } from "@/components/ui/CodeValue";
 import { Field, Input } from "@/components/ui/Field";
 import { PageHeader, Panel, PanelList } from "@/components/ui/Panel";
+import { WriterOnly } from "@/components/WriterOnly";
 
 // The backend accepts 1 to 100 tokens per page.
 const TOKENS_PER_PAGE = 10;
@@ -261,32 +262,34 @@ export default function TokensPage() {
           title="Create a token"
           description="The new tokens are held by the operator account of the backend. To send them to another account, activate the operator account on the Accounts page."
         >
-          <form onSubmit={handleCreate} className="flex flex-col gap-4">
-            <Field label="Name">
-              <Input
-                value={nameInput}
-                onChange={(event) => setNameInput(event.target.value)}
-                placeholder="MyToken"
-              />
-            </Field>
-            <Field label="Symbol">
-              <Input
-                value={symbolInput}
-                onChange={(event) => setSymbolInput(event.target.value)}
-                placeholder="MTK"
-              />
-            </Field>
-            <Field label="Initial supply (whole number, at least 1)">
-              <Input
-                value={supplyInput}
-                onChange={(event) => setSupplyInput(event.target.value)}
-                inputMode="numeric"
-              />
-            </Field>
-            <Button type="submit" disabled={creating}>
-              {creating ? "Creating..." : "Create token"}
-            </Button>
-          </form>
+          <WriterOnly>
+            <form onSubmit={handleCreate} className="flex flex-col gap-4">
+              <Field label="Name">
+                <Input
+                  value={nameInput}
+                  onChange={(event) => setNameInput(event.target.value)}
+                  placeholder="MyToken"
+                />
+              </Field>
+              <Field label="Symbol">
+                <Input
+                  value={symbolInput}
+                  onChange={(event) => setSymbolInput(event.target.value)}
+                  placeholder="MTK"
+                />
+              </Field>
+              <Field label="Initial supply (whole number, at least 1)">
+                <Input
+                  value={supplyInput}
+                  onChange={(event) => setSupplyInput(event.target.value)}
+                  inputMode="numeric"
+                />
+              </Field>
+              <Button type="submit" disabled={creating}>
+                {creating ? "Creating..." : "Create token"}
+              </Button>
+            </form>
+          </WriterOnly>
 
           {createError && <Callout tone="danger">{createError}</Callout>}
 
@@ -369,28 +372,30 @@ export default function TokensPage() {
           title="Associate the active account"
           description="An account must be associated with a token before it can receive it. This uses the active account."
         >
-          {account ? (
-            <form onSubmit={handleAssociate} className="flex flex-col gap-4">
-              <p>
-                Account:{" "}
-                <strong className="font-mono">{account.accountId}</strong>
-              </p>
-              <Field label="Token ID">
-                <Input
-                  value={associateTokenInput}
-                  onChange={(event) =>
-                    setAssociateTokenInput(event.target.value)
-                  }
-                  placeholder="0.0.123456"
-                />
-              </Field>
-              <Button type="submit" disabled={associating}>
-                {associating ? "Associating..." : "Associate"}
-              </Button>
-            </form>
-          ) : (
-            <NoActiveAccount />
-          )}
+          <WriterOnly>
+            {account ? (
+              <form onSubmit={handleAssociate} className="flex flex-col gap-4">
+                <p>
+                  Account:{" "}
+                  <strong className="font-mono">{account.accountId}</strong>
+                </p>
+                <Field label="Token ID">
+                  <Input
+                    value={associateTokenInput}
+                    onChange={(event) =>
+                      setAssociateTokenInput(event.target.value)
+                    }
+                    placeholder="0.0.123456"
+                  />
+                </Field>
+                <Button type="submit" disabled={associating}>
+                  {associating ? "Associating..." : "Associate"}
+                </Button>
+              </form>
+            ) : (
+              <NoActiveAccount />
+            )}
+          </WriterOnly>
 
           {associateError && <Callout tone="danger">{associateError}</Callout>}
 
@@ -409,45 +414,49 @@ export default function TokensPage() {
           title="Transfer tokens"
           description="Sent from the active account. The recipient must be associated with the token first."
         >
-          {account ? (
-            <form onSubmit={handleTransfer} className="flex flex-col gap-4">
-              <p>
-                From account:{" "}
-                <strong className="font-mono">{account.accountId}</strong>
-              </p>
-              <Field label="Recipient account ID">
-                <Input
-                  value={toAccountIdInput}
-                  onChange={(event) => setToAccountIdInput(event.target.value)}
-                  placeholder="0.0.123456"
-                />
-              </Field>
-              <Field label="Token ID">
-                <Input
-                  value={transferTokenInput}
-                  onChange={(event) =>
-                    setTransferTokenInput(event.target.value)
-                  }
-                  placeholder="0.0.123456"
-                />
-              </Field>
-              <Field
-                label="Amount in units (whole number, at least 1)"
-                hint={unitsHint}
-              >
-                <Input
-                  value={amountInput}
-                  onChange={(event) => setAmountInput(event.target.value)}
-                  inputMode="numeric"
-                />
-              </Field>
-              <Button type="submit" disabled={sending}>
-                {sending ? "Sending..." : "Send"}
-              </Button>
-            </form>
-          ) : (
-            <NoActiveAccount />
-          )}
+          <WriterOnly>
+            {account ? (
+              <form onSubmit={handleTransfer} className="flex flex-col gap-4">
+                <p>
+                  From account:{" "}
+                  <strong className="font-mono">{account.accountId}</strong>
+                </p>
+                <Field label="Recipient account ID">
+                  <Input
+                    value={toAccountIdInput}
+                    onChange={(event) =>
+                      setToAccountIdInput(event.target.value)
+                    }
+                    placeholder="0.0.123456"
+                  />
+                </Field>
+                <Field label="Token ID">
+                  <Input
+                    value={transferTokenInput}
+                    onChange={(event) =>
+                      setTransferTokenInput(event.target.value)
+                    }
+                    placeholder="0.0.123456"
+                  />
+                </Field>
+                <Field
+                  label="Amount in units (whole number, at least 1)"
+                  hint={unitsHint}
+                >
+                  <Input
+                    value={amountInput}
+                    onChange={(event) => setAmountInput(event.target.value)}
+                    inputMode="numeric"
+                  />
+                </Field>
+                <Button type="submit" disabled={sending}>
+                  {sending ? "Sending..." : "Send"}
+                </Button>
+              </form>
+            ) : (
+              <NoActiveAccount />
+            )}
+          </WriterOnly>
 
           {transferError && <Callout tone="danger">{transferError}</Callout>}
 

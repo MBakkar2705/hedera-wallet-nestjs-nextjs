@@ -8,6 +8,7 @@ import {
   type AccountInfo,
   type CreatedAccount,
 } from "@/lib/accounts";
+import { useAuth } from "@/lib/auth";
 import { ApiError } from "@/lib/api";
 import { useActiveAccount } from "@/lib/active-account";
 import {
@@ -18,6 +19,7 @@ import {
   TEST_ACCOUNT,
   watchLeaks,
   type User,
+  signedInAs,
 } from "@/lib/test-utils";
 import AccountsPage from "./page";
 
@@ -135,6 +137,13 @@ afterEach(() => {
   jest.resetAllMocks();
   jest.restoreAllMocks();
 });
+
+jest.mock("@/lib/auth", () => ({ useAuth: jest.fn() }));
+const READ_ONLY =
+  "Your account can only read. This action needs the writer role.";
+
+// The forms are tested as a writer sees them. What a reader sees is at the end.
+beforeEach(() => jest.mocked(useAuth).mockReturnValue(signedInAs(true)));
 
 describe("AccountsPage", () => {
   it("shows the title and the three panels", () => {
@@ -640,6 +649,30 @@ describe("AccountsPage", () => {
         privateKey: CREATED.privateKey,
       });
       leaks.expectNoLeak(CREATED.privateKey);
+    });
+  });
+
+  describe("for a reader", () => {
+    beforeEach(() => jest.mocked(useAuth).mockReturnValue(signedInAs(false)));
+
+    it.each(["Create an account", "Use an existing account"])(
+      "shows a message instead of the form: %s",
+      (title) => {
+        renderPage();
+
+        const panel = within(getPanel(title));
+        expect(panel.getByText(READ_ONLY)).toBeInTheDocument();
+        expect(panel.queryByRole("button")).not.toBeInTheDocument();
+        expect(panel.queryByRole("textbox")).not.toBeInTheDocument();
+      },
+    );
+
+    it("can still look up an account", () => {
+      renderPage();
+
+      const panel = within(getPanel("Look up an account"));
+      expect(panel.getByRole("button", { name: "Get info" })).toBeEnabled();
+      expect(panel.queryByText(READ_ONLY)).not.toBeInTheDocument();
     });
   });
 });

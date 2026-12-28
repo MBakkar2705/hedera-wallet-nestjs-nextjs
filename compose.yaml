@@ -1,8 +1,9 @@
 # Local demo stack: starts the backend and the frontend with one command.
 #   docker compose up --build
-# For the Hedera testnet and local use only. Do not deploy as is: no
-# authentication (item 7 of docs/backend-evolutions.md), the frontend runs
-# with "next start" over HTTP, and the ports are published on this machine only.
+# For the Hedera testnet and local use only. Do not deploy as is: Keycloak
+# runs in development mode, the private keys go in request bodies (item 7 of
+# docs/backend-evolutions.md), everything goes over HTTP, and the ports are
+# published on this machine only.
 # No secret is written here: create backend/.env first (see
 # docs/getting-started.md). Compose reads it with env_file.
 

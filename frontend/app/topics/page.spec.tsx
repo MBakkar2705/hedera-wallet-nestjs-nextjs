@@ -1,5 +1,6 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useAuth } from "@/lib/auth";
 import { ApiError } from "@/lib/api";
 import {
   createTopic,
@@ -9,7 +10,13 @@ import {
   type SentMessage,
   type TopicMessage,
 } from "@/lib/topics";
-import { deferred, fill, getPanel, type User } from "@/lib/test-utils";
+import {
+  deferred,
+  fill,
+  getPanel,
+  type User,
+  signedInAs,
+} from "@/lib/test-utils";
 import TopicsPage from "./page";
 
 jest.mock("@/lib/topics", () => ({
@@ -79,6 +86,13 @@ async function loadMessagesOf(user: User, topicId: string) {
 afterEach(() => {
   jest.resetAllMocks();
 });
+
+jest.mock("@/lib/auth", () => ({ useAuth: jest.fn() }));
+const READ_ONLY =
+  "Your account can only read. This action needs the writer role.";
+
+// The forms are tested as a writer sees them. What a reader sees is at the end.
+beforeEach(() => jest.mocked(useAuth).mockReturnValue(signedInAs(true)));
 
 describe("TopicsPage", () => {
   it("shows the title and the three panels", () => {
@@ -442,6 +456,31 @@ describe("TopicsPage", () => {
         "Server error.",
       );
       expect(readPanel().queryByText("first message")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("for a reader", () => {
+    beforeEach(() => jest.mocked(useAuth).mockReturnValue(signedInAs(false)));
+
+    it.each(["Create a topic", "Publish a message"])(
+      "shows a message instead of the form: %s",
+      (title) => {
+        render(<TopicsPage />);
+
+        const panel = within(getPanel(title));
+        expect(panel.getByText(READ_ONLY)).toBeInTheDocument();
+        expect(panel.queryByRole("button")).not.toBeInTheDocument();
+        expect(panel.queryByRole("textbox")).not.toBeInTheDocument();
+      },
+    );
+
+    it("can still read the messages of a topic", () => {
+      render(<TopicsPage />);
+
+      expect(
+        readPanel().getByRole("button", { name: "Load messages" }),
+      ).toBeEnabled();
+      expect(readPanel().queryByText(READ_ONLY)).not.toBeInTheDocument();
     });
   });
 });

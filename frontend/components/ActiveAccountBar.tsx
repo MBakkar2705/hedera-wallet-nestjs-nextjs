@@ -2,12 +2,17 @@
 
 import Link from "next/link";
 import { useActiveAccount } from "@/lib/active-account";
+import { useAuth } from "@/lib/auth";
 
 // Shows which account is active. It never shows the private key.
 export function ActiveAccountBar() {
   const { account, forget } = useActiveAccount();
+  const { state } = useAuth();
 
   if (!account) {
+    // An account only serves to sign: a reader has none to choose.
+    if (state.status !== "signedIn" || !state.canWrite) return null;
+
     return (
       <Link
         href="/accounts"

@@ -48,6 +48,20 @@ The frontend was run again after the tests were added, with Node v22.23.4 and pn
 | `pnpm --filter frontend format:check` | all files use the Prettier style | 5 s |
 | `pnpm --filter frontend build` | no error, the same 6 routes and the proxy | 21 s |
 
+### Results of the frontend on 2026-12-28
+
+Run after the changes of part 12e, on a Windows 11 machine with PowerShell.
+
+| Command | Result |
+|---|---|
+| `pnpm --filter frontend test` | 27 suites, 408 tests, all passed |
+| `pnpm --filter frontend test:cov` | 27 suites, 408 tests, all passed |
+| `pnpm --filter frontend lint` | no problem reported |
+| `pnpm --filter frontend format:check` | all files use the Prettier style |
+| `pnpm --filter frontend build` | no error, with the new route `/auth/callback` |
+
+The run of `test:cov` ended with the warning of Jest that a worker process did not exit gracefully. The cause is not known.
+
 ### Results of the backend on 2026-12-24
 
 Run after the changes of part 12c, on a Windows 11 machine with PowerShell. The frontend was not run again: no file of the frontend changed.
@@ -127,20 +141,21 @@ The table of the report lists only the files that the unit tests load. The contr
 
 ## Frontend tests
 
-The specs are the `*.spec.ts` and `*.spec.tsx` files next to the code, in `frontend/`. There are 20 suites and 346 tests, all passed on 2026-12-15 (`pnpm --filter frontend test --verbose`).
+The specs are the `*.spec.ts` and `*.spec.tsx` files next to the code, in `frontend/`. There are 27 suites and 408 tests, all passed on 2026-12-28 (`pnpm --filter frontend test`).
 
 | What | Spec files | Tests |
 |---|---|---|
-| The network layer: `lib/api.ts`, `accounts.ts`, `tokens.ts`, `topics.ts`, `transfer.ts` | 5 | 54 |
+| The network layer: `lib/api.ts`, `accounts.ts`, `tokens.ts`, `topics.ts`, `transfer.ts` | 5 | 56 |
 | The check of a private key against its account (`lib/account-key.ts`) | 1 | 21 |
 | The conversion of the amounts of the tokens (`lib/token-amount.ts`) | 1 | 15 |
 | The active account and its inactivity timer (`lib/active-account.tsx`) | 1 | 14 |
 | The helper of the leak tests (`lib/test-utils.tsx`) | 1 | 15 |
-| The shared components of `components/` and `components/ui/` | 6 | 30 |
+| The shared components of `components/` and `components/ui/` | 6 | 31 |
+| The sign-in and the roles: provider, settings of the library, reading of the role, header buttons, pages that ask to sign in, forms kept for writers, page of the return from Keycloak | 7 | 48 |
 | The Content Security Policy of `proxy.ts` | 1 | 16 |
-| The four pages: accounts 47, tokens 74, topics 34, transfer 26 | 4 | 181 |
+| The four pages: accounts 50, tokens 78, topics 37, transfer 27 | 4 | 192 |
 
-- Each spec tests one layer. The specs of `lib/` replace `fetch`. The specs of the pages replace the functions of `lib/` with mocks and keep the real patterns of the IDs. The components are rendered as they are. The check of the private key is replaced in the page specs and tested on its own, with the real SDK ([ADR 0025](adr/0025-jest-and-react-testing-library-for-the-frontend-tests.md)).
+- Each spec tests one layer. The specs of `lib/` replace `fetch`. The specs of the pages replace the functions of `lib/` with mocks and keep the real patterns of the IDs. The components are rendered as they are. The specs of the sign-in replace the object of `oidc-client-ts`, so they run without Keycloak. The check of the private key is replaced in the page specs and tested on its own, with the real SDK ([ADR 0025](adr/0025-jest-and-react-testing-library-for-the-frontend-tests.md)).
 - The tests run in jsdom, except `lib/account-key.spec.ts` and `proxy.spec.ts`, which run in Node (`/** @jest-environment node */`). They run without the backend, the network or a key.
 - The tests of a form cover the values that are refused, the state while the request is sent, the result and the error of the backend. No test uses a snapshot (observed on 2026-12-15: "Snapshots: 0 total").
 - Five tests check that a private key typed in a page is not in `localStorage`, `sessionStorage`, the cookies, the URL or the calls to `console`: two on the accounts page, one on the transfer page and two on the tokens page. `lib/test-utils.spec.tsx` makes each kind of leak happen, to show that the helper sees it. None of the five tests was seen failing on a real leak in a page.
@@ -151,22 +166,22 @@ The specs are the `*.spec.ts` and `*.spec.tsx` files next to the code, in `front
 
 `pnpm --filter frontend test:cov` writes the report in `frontend/coverage/`. The folder is ignored by Git and by the lint of the frontend. No minimum is required: `frontend/jest.config.mjs` has no coverage threshold.
 
-Totals on 2026-12-15:
+Totals on 2026-12-28:
 
 | Statements | Branches | Functions | Lines |
 |---|---|---|---|
-| 92.39 % | 96.93 % | 96 % | 92.39 % |
+| 93.29 % | 96.63 % | 96.62 % | 93.29 % |
 
 Six files are below 100 %:
 
 | File | Statements | Branches | Functions | Lines | Not covered |
 |---|---|---|---|---|---|
 | `app/page.tsx` | 0 % | 0 % | 0 % | 0 % | Lines 1 to 75. |
-| `components/AppHeader.tsx` | 0 % | 0 % | 0 % | 0 % | Lines 1 to 61. |
+| `components/AppHeader.tsx` | 0 % | 0 % | 0 % | 0 % | Lines 1 to 64. |
 | `components/BrandMark.tsx` | 0 % | 0 % | 0 % | 0 % | Lines 1 to 25. |
-| `app/tokens/page.tsx` | 100 % | 95.5 % | 100 % | 100 % | Branches on lines 76, 80, 182 and 211. |
-| `app/transfer/page.tsx` | 100 % | 94.44 % | 100 % | 100 % | Branch on line 26. |
-| `lib/api.ts` | 100 % | 95 % | 100 % | 100 % | Branch on line 30. |
+| `app/tokens/page.tsx` | 100 % | 95.5 % | 100 % | 100 % | Branches on lines 77, 81, 183 and 212. |
+| `app/transfer/page.tsx` | 100 % | 94.44 % | 100 % | 100 % | Branch on line 27. |
+| `lib/auth.tsx` | 98.14 % | 80 % | 100 % | 98.14 % | Lines 105 and 106. |
 
 No spec loads the first three files. The table of the report lists only the files that `collectCoverageFrom` names: `lib/`, `components/`, the `page.tsx` files of `app/` and `proxy.ts`, without the specs and `lib/test-utils.tsx`. `app/layout.tsx` is not in it, so the totals do not measure it.
 

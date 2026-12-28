@@ -27,7 +27,7 @@ pnpm --filter frontend dev
 
 The frontend listens on http://localhost:3001.
 
-Every route of the backend except `GET /` asks for a token of Keycloak, so Keycloak has to run too (see [Keycloak](#keycloak)). The frontend cannot sign in yet (part 12e): its calls are refused with `Sign in first.`.
+Every route of the backend except `GET /` asks for a token of Keycloak, so Keycloak has to run too (see [Keycloak](#keycloak)). The frontend signs the user in with Keycloak, with the button **Sign in** of the header (see [The frontend](#the-frontend)).
 
 ## Environment variables
 
@@ -51,7 +51,12 @@ copy backend\.env.example backend\.env
 
 If `HEDERA_ACCOUNT_ID` or `HEDERA_PRIVATE_KEY` is missing or empty, the application stops at startup with `Missing environment variable(s): ` followed by the names of the missing ones. `OPERATOR_ID` and `OPERATOR_KEY`, read before [ADR 0017](adr/0017-one-operator-account-and-one-shared-hedera-client.md), are no longer read: an older `.env` can keep them.
 
-The frontend has one variable, `NEXT_PUBLIC_API_URL`, with the default `http://localhost:3000`. It is read in one place, `frontend/lib/api.ts`. A `NEXT_PUBLIC_` variable is readable by any visitor of the site: only the address of the API goes there, never a secret. It has to be set when `PORT` is changed. In the Docker image, it is the build argument of the same name ([ADR 0026](adr/0026-docker-compose.md)).
+The frontend has two variables. A `NEXT_PUBLIC_` variable is readable by any visitor of the site: only these two public addresses go there, never a secret.
+
+| Variable | Default | Read in | Effect |
+|---|---|---|---|
+| `NEXT_PUBLIC_API_URL` | `http://localhost:3000` | `frontend/lib/api.ts` | The address of the API. It has to be set when `PORT` is changed. In the Docker image, it is the build argument of the same name ([ADR 0026](adr/0026-docker-compose.md)). |
+| `NEXT_PUBLIC_AUTH_AUTHORITY` | `http://localhost:8180/realms/hedera-wallet` | `frontend/lib/auth-config.ts` | The address of the realm of Keycloak. It has to be the value of `AUTH_ISSUER`. From the code: the Dockerfile of the frontend declares no build argument for it, so the image holds the default. |
 
 The observations made on these variables (commands, dates, results) are in items 9 and 10 of [backend-evolutions.md](backend-evolutions.md) and in the notes of [ADR 0017](adr/0017-one-operator-account-and-one-shared-hedera-client.md). The choice of the variables is in [ADR 0007](adr/0007-environment-variables.md).
 
@@ -63,6 +68,7 @@ Keycloak holds the accounts of the users and gives the tokens that the backend c
 |---|---|
 | Roles | `reader` can read. `writer` can read, create and send. |
 | Client `hedera-wallet-trial` | For trials by hand only: a name and a password give a token. It adds the audience `hedera-wallet-api`. |
+| Client `hedera-wallet-frontend` | The sign-in of the web interface: a public client, authorization code with PKCE, back to `http://localhost:3001`. It adds the audience `hedera-wallet-api`. |
 | Demo accounts | `reader-demo` and `writer-demo`. They are created after the start, with a password chosen on the machine. |
 | Address | http://localhost:8180, and the console on http://localhost:8180/admin |
 
@@ -82,6 +88,15 @@ The service `keycloak` of `compose.yaml` imports the realm, and the service `key
 ```powershell
 docker compose up -d keycloak keycloak-init
 ```
+
+A realm that exists already is not imported again. After a change of the realm file, remove the two containers of Keycloak and create them again, which also creates the demo accounts again:
+
+```powershell
+docker compose rm -sf keycloak keycloak-init
+docker compose up -d keycloak keycloak-init
+```
+
+A Keycloak from its archive that already holds the realm does not get a client added later to the file.
 
 ### Without Docker (Windows)
 
@@ -151,8 +166,9 @@ The frontend is a Next.js application in `frontend/`, a member of the pnpm works
 
 Scripts of `frontend/package.json`: `dev` (port 3001), `build`, `start` (port 3001), `lint`, `format`, `format:check`, `test` and `test:cov`. The tests are described in [testing.md](testing.md).
 
+- **Sign-in.** Authorization code with PKCE, through `oidc-client-ts`. The token is kept in the memory of the page only and renewed before it expires: a reload of the page asks to sign in again. During the redirect to Keycloak, the library keeps the state of the request in `localStorage`; it holds no token. Every page but the home page asks to sign in. A reader does not see the forms that create or send; the refusal itself is made by the backend. Signing out ends the session at Keycloak and forgets the active account.
 - **Active account.** The user activates an account (account ID and private key) on `/accounts`. It is held in memory only: never in `localStorage`, `sessionStorage`, cookies, URLs or logs ([ADR 0009](adr/0009-private-keys-in-the-frontend.md), [ADR 0010](adr/0010-active-account-in-memory.md)). On activation, the page checks in the browser that the private key belongs to the account, and the key is not sent ([ADR 0019](adr/0019-check-of-the-account-and-its-key-at-activation.md)).
-- **Content Security Policy.** Every page carries a policy with a new nonce for each request, set in `frontend/proxy.ts` ([ADR 0020](adr/0020-content-security-policy-with-a-nonce.md)).
+- **Content Security Policy.** Every page carries a policy with a new nonce for each request, set in `frontend/proxy.ts` ([ADR 0020](adr/0020-content-security-policy-with-a-nonce.md)). The page may call the API and Keycloak, and nothing else outside itself.
 - **Design.** Tailwind with local components, no UI library ([ADR 0011](adr/0011-design-system-tailwind-local-components.md)).
 - **CORS.** The backend allows a single origin, `CORS_ORIGIN`. A page served from another origin cannot read the answers of the API.
 - **API address.** It is defined only in `frontend/lib/api.ts`, and no code is imported between `frontend/` and `backend/src/`.
@@ -174,7 +190,7 @@ The frontend calls the API at the address given to the build argument `NEXT_PUBL
 
 The stack also starts Keycloak on http://localhost:8180 and needs the root `.env` of [Keycloak](#with-docker).
 
-`compose.yaml` is for a local demo on the testnet: the frontend cannot sign in yet, everything goes over HTTP, and the private keys go in request bodies (item 7 of [backend-evolutions.md](backend-evolutions.md)). The choices are in [ADR 0026](adr/0026-docker-compose.md) and the observations in [verification.md](verification.md).
+`compose.yaml` is for a local demo on the testnet: Keycloak runs in development mode, everything goes over HTTP, and the private keys go in request bodies (item 7 of [backend-evolutions.md](backend-evolutions.md)). The choices are in [ADR 0026](adr/0026-docker-compose.md) and the observations in [verification.md](verification.md).
 
 ## Run the backend in a container
 
@@ -199,9 +215,9 @@ hedera-wallet-nestjs-nextjs/
 │   ├── Dockerfile
 │   └── package.json    and the configuration files of the backend
 ├── frontend/
-│   ├── app/            the pages: accounts, transfer, tokens, topics
+│   ├── app/            the pages: accounts, transfer, tokens, topics, auth/callback
 │   ├── components/
-│   ├── lib/            calls to the API, active account, check of the key, token amounts
+│   ├── lib/            calls to the API, sign-in and roles, active account, check of the key, token amounts
 │   ├── proxy.ts        Content Security Policy with a nonce
 │   ├── Dockerfile
 │   ├── Dockerfile.dockerignore

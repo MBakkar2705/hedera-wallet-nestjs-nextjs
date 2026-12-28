@@ -11,6 +11,7 @@ import { Callout } from "@/components/ui/Callout";
 import { CodeValue } from "@/components/ui/CodeValue";
 import { Field, Input } from "@/components/ui/Field";
 import { PageHeader, Panel, PanelList } from "@/components/ui/Panel";
+import { WriterOnly } from "@/components/WriterOnly";
 
 export default function TransferPage() {
   const { account } = useActiveAccount();
@@ -69,33 +70,37 @@ export default function TransferPage() {
           title="Send HBAR"
           description="Signed with the active account. The amount must be at least 1 HBAR."
         >
-          {account ? (
-            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-              <p>
-                From account:{" "}
-                <strong className="font-mono">{account.accountId}</strong>
-              </p>
-              <Field label="Recipient account ID">
-                <Input
-                  value={toAccountIdInput}
-                  onChange={(event) => setToAccountIdInput(event.target.value)}
-                  placeholder="0.0.123456"
-                />
-              </Field>
-              <Field label="Amount (HBAR, at least 1)">
-                <Input
-                  value={amountInput}
-                  onChange={(event) => setAmountInput(event.target.value)}
-                  inputMode="decimal"
-                />
-              </Field>
-              <Button type="submit" disabled={sending}>
-                {sending ? "Sending..." : "Send"}
-              </Button>
-            </form>
-          ) : (
-            <NoActiveAccount />
-          )}
+          <WriterOnly>
+            {account ? (
+              <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+                <p>
+                  From account:{" "}
+                  <strong className="font-mono">{account.accountId}</strong>
+                </p>
+                <Field label="Recipient account ID">
+                  <Input
+                    value={toAccountIdInput}
+                    onChange={(event) =>
+                      setToAccountIdInput(event.target.value)
+                    }
+                    placeholder="0.0.123456"
+                  />
+                </Field>
+                <Field label="Amount (HBAR, at least 1)">
+                  <Input
+                    value={amountInput}
+                    onChange={(event) => setAmountInput(event.target.value)}
+                    inputMode="decimal"
+                  />
+                </Field>
+                <Button type="submit" disabled={sending}>
+                  {sending ? "Sending..." : "Send"}
+                </Button>
+              </form>
+            ) : (
+              <NoActiveAccount />
+            )}
+          </WriterOnly>
 
           {error && <Callout tone="danger">{error}</Callout>}
 

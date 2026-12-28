@@ -4,6 +4,7 @@
 - Date: 2026-12-18
 - Note (2026-12-24): part 12c is written. It sets the upper bounds and a limit of requests per minute with `@nestjs/throttler` (both in [api.md](../api.md#limits)), and does not change the decision. The sentences of this ADR on the missing upper bounds describe the code of 2026-12-18. Swagger is still served on `/api`; this is to be looked at in part 12d.
 - Note (2026-12-26): part 12d is written, with Keycloak 26.8.4 and `jose` 6.3.1. The library loads in the backend compiled to CommonJS with Node.js 22.12 or later, which closes one point of "Not proven". Parts 12d and 12e reach `main` together, through the branch `feature/authentication`, so that `main` never holds a backend that the frontend cannot sign in to. The order of the parts does not change. Swagger stays served on `/api`, with a button "Authorize". The trials by hand use the client `hedera-wallet-trial`, which gives a token for a name and a password.
+- Note (2026-12-28): part 12e is written. The frontend signs in with the authorization code flow and PKCE, through `oidc-client-ts` 3.5.0 and a public client `hedera-wallet-frontend`. The token is kept in the memory of the page only, so a reload asks to sign in again. The address of the realm is a second `NEXT_PUBLIC_` variable, `NEXT_PUBLIC_AUTH_AUTHORITY`: it is public, not a secret. The frontend reads the roles of the token without checking its signature, only to hide the forms that a reader cannot use: the refusal is made by the backend.
 
 ## Context
 

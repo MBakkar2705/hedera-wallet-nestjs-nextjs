@@ -213,9 +213,34 @@ The checks were made on 2026-12-25 and 2026-12-26, on a Windows 11 machine with 
 | 12.50 | The backend on the machine with the Keycloak of Docker | `pnpm --filter backend start`, and `curl.exe` with a token of a reader given by the container | Observed (2026-12-26, output of the terminal). `GET /tokens` 200 |
 | 12.51 | The defence of Keycloak against guessing passwords | The console of Keycloak from its archive: Realm settings, Security defenses, Brute force detection | Observed (2026-12-26, screenshot). `Brute Force Mode` is `Disabled`. The realm file does not set it (from the code) |
 
+### Part 12e. The sign-in in the frontend
+
+The checks were made on 2026-12-28, on a Windows 11 machine with PowerShell. The browser was Chrome unless another one is given. The frontend ran in production mode (`build`, then `start`), the backend on the machine and Keycloak in Docker.
+
+| Id | What | Where and how | Result |
+|---|---|---|---|
+| 12.52 | The tests written before the code | The new tests run on the code as it was | Observed (outputs of the terminal). Sign-in: 27 of 377 tests failed. Roles: 14 of 403. Messages on the home page: 2 of 405. Button `Signing in…`: 2 of 408 |
+| 12.53 | The checks of the frontend at the end of the part | `pnpm --filter frontend lint`, `format:check`, `test` and `build` | Observed. 27 suites and 408 tests passed; lint, format check and build without error; the build lists the route `/auth/callback`. `test:cov`: 93.29 % of statements, 96.63 % of branches, 96.62 % of functions and 93.29 % of lines; three files have no test |
+| 12.54 | The realm with the new client | `docker compose rm -sf keycloak keycloak-init`, then `up -d keycloak keycloak-init` | Observed. `keycloak-init` exited with code 0 and reported the two accounts ready |
+| 12.55 | A visitor who is not signed in | The page `/transfer`, then `Sign in` | Observed. `Sign in to use the wallet.`, then the page of Keycloak, with the client `hedera-wallet-frontend` and `code_challenge_method=S256` |
+| 12.56 | A writer | Sign-in as `writer-demo`, then the creation and the activation of an account | Observed. The header shows the name and `Sign out`. `POST /accounts` 201, and the account is the active one. At the first sign-in, the first click got no answer and a second click was needed: the cause was not checked |
+| 12.57 | The renewal of the token | The network panel, a few minutes after a sign-in | Observed. A second `token` request, answered 200, was sent with no action of the user |
+| 12.58 | Signing out | `Sign out`, then `Sign in` | Observed. Keycloak asks for the password again. After the sign-in, no account is active. The sign-out leaves the page, which empties its memory too |
+| 12.59 | A reader | Sign-in as `reader-demo`, then the page `/tokens` | Observed. The three forms are replaced by the message about the role `writer`, the header has no place for an active account, and the list of the tokens loads (`GET /tokens` 200 after a preflight 204), with no change of the backend |
+| 12.60 | A reload | F5 while signed in, then `Sign in` | Observed. The page is signed out; the click signs in again |
+| 12.61 | The storage of the browser | The application panel of the developer tools | Observed. Session storage empty, no IndexedDB database. Local storage held one entry `oidc.<id>`, left by a sign-in that was interrupted; it was gone after a sign-in made more than 15 minutes later. The library removes states older than 900 s (from the code of `oidc-client-ts` 3.5.0) |
+| 12.62 | The cookies | The same panel, on `localhost:3001` | Observed. Four cookies of Keycloak are listed, because cookies are not separated by port. The code of the wallet writes no cookie (from the code) |
+| 12.63 | Keycloak stopped | `docker compose stop keycloak`, reload of the home page, `Sign in` | Observed. `The sign-in service cannot be reached.` From the code, the home page showed no message before the change of this part |
+| 12.64 | The button during the sign-in | Edge, with the network slowed down in the developer tools | Observed. `Signing in…`, disabled. After Back from the page of Keycloak, `Sign in` can be clicked again. The browser had loaded the page again, so the return to a page kept in memory was not tried; a unit test covers it |
+| 12.65 | The notices of the browser | The issues panel on `/accounts` after a sign-in | Observed. One notice, on four form fields without `id` or `name` (item 37) |
+| 12.66 | The development server | `pnpm --filter frontend dev`, Edge, `Sign in` as `reader-demo` | Observed. The header shows the name, the `token` request answered 200, and the console lists no problem |
+
 ## Not tested
 
 - The quick start from a clone made from GitHub.
+- The sign-in with the frontend in its container (the Compose stack).
+- The message `Your session has ended. Sign in again.` in a browser: unit tests only.
+- The forms hidden from a reader on `/accounts`, `/transfer` and `/topics` in a browser: unit tests only.
 - The backend alone in a container with a Keycloak outside it.
 - A token of Keycloak with a wrong issuer: this refusal was tested with tokens made by the tests only.
 - The brute force detection of Keycloak turned on. It was seen disabled (12.51), and repeated wrong passwords were not tried.
