@@ -1,6 +1,8 @@
 {
   "realm": "hedera-wallet",
   "enabled": true,
+  "bruteForceProtected": true,
+  "failureFactor": 5,
   "roles": {
     "realm": [
       { "name": "reader", "description": "Can read." },

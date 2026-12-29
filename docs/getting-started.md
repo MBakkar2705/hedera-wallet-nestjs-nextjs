@@ -70,6 +70,7 @@ Keycloak holds the accounts of the users and gives the tokens that the backend c
 | Client `hedera-wallet-trial` | For trials by hand only: a name and a password give a token. It adds the audience `hedera-wallet-api`. |
 | Client `hedera-wallet-frontend` | The sign-in of the web interface: a public client, authorization code with PKCE, back to `http://localhost:3001`. It adds the audience `hedera-wallet-api`. |
 | Demo accounts | `reader-demo` and `writer-demo`. They are created after the start, with a password chosen on the machine. |
+| Wrong passwords | After 5 failures the account is locked for a time, then opens again by itself. The message is the one of a wrong password. |
 | Address | http://localhost:8180, and the console on http://localhost:8180/admin |
 
 It runs in development mode (`start-dev`), over HTTP, for a demonstration only. Both ways below use the port 8180, so only one Keycloak runs at a time.
