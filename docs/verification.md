@@ -249,6 +249,14 @@ The quick start of the [README](../README.md#quick-start) was followed on 2026-1
 
 Two instructions were needed that the quick start did not give: to wait for `keycloak-init`, and to choose passwords without `$`. The README now gives both. The rule about `$` comes from the documentation of Docker Compose and was not tried. This run does not show the quick start on a machine that has never built the project, nor the way without Docker.
 
+### The lock after wrong passwords
+
+The check was made on 2026-12-29, on the same machine, with Keycloak in Docker, the frontend in development mode and Edge.
+
+| Id | What | Where and how | Result |
+|---|---|---|---|
+| 12.72 | The lock of an account after wrong passwords | The realm file with `bruteForceProtected` and a `failureFactor` of 5; `docker compose up -d keycloak keycloak-init`; five wrong passwords for `reader-demo`, then the right one, then the right one again about two minutes later | Observed (outputs of the terminal, screenshots and report of the author). The realm was imported and `keycloak-init` exited with code 0. The right password, typed just after the five failures, was refused with `Invalid username or password.`; about two minutes later it was accepted. The settings were not read in the console of Keycloak |
+
 ## Not tested
 
 - The quick start on a machine that has never built the project, with the download of the packages and of the images, and the quick start without Docker.
@@ -256,7 +264,7 @@ Two instructions were needed that the quick start did not give: to wait for `key
 - The message `Your session has ended. Sign in again.` in a browser: unit tests only.
 - The backend alone in a container with a Keycloak outside it.
 - A token of Keycloak with a wrong issuer: this refusal was tested with tokens made by the tests only.
-- The brute force detection of Keycloak turned on. It was seen disabled (12.51), and repeated wrong passwords were not tried.
+- The lock of Keycloak beyond the first one (ten failures or more), and the lock through the client `hedera-wallet-trial`.
 - The cases listed in "Not tested" of [api.md](api.md).
 - A failure of a unit test, of the lint, of the format check, of the end-to-end test or of a frontend step in the CI ([ci.md](ci.md)).
 - A real leak of a private key in a page: the five leak tests of the pages were not seen failing (10.7).
