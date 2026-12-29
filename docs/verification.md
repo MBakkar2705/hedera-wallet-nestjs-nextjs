@@ -235,12 +235,25 @@ The checks were made on 2026-12-28, on a Windows 11 machine with PowerShell. The
 | 12.65 | The notices of the browser | The issues panel on `/accounts` after a sign-in | Observed. One notice, on four form fields without `id` or `name` (item 37) |
 | 12.66 | The development server | `pnpm --filter frontend dev`, Edge, `Sign in` as `reader-demo` | Observed. The header shows the name, the `token` request answered 200, and the console lists no problem |
 
+### The quick start from a clone
+
+The quick start of the [README](../README.md#quick-start) was followed on 2026-12-29, after part 12e, in a new folder on the same Windows 11 machine, with PowerShell and Edge.
+
+| Id | What | Where and how | Result |
+|---|---|---|---|
+| 12.67 | The clone and the installation | `git clone -b feature/authentication` from GitHub (commit `9cde1c7`), `backend/.env` from its template, `pnpm install` | Observed (outputs of the terminal). The tree was clean. `pnpm install` ended without error and downloaded no package: the 1180 packages came from the store of the machine. It warned that the build scripts of `@parcel/watcher` and `@scarf/scarf` were ignored |
+| 12.68 | Keycloak and the demo accounts | The containers of Keycloak already there were removed; a root `.env` with two passwords; `docker compose up -d keycloak keycloak-init`, then `docker compose ps -a` | Observed. `keycloak-init` was still running 18 seconds after its start, and was seen exited with code 0 about three minutes after it. The image of Keycloak was already on the machine |
+| 12.69 | The application | `pnpm run start`, then `pnpm --filter frontend dev` in a second terminal | Observed. The backend started, and the home page showed `Sign in`, with no `.env.local` in the frontend |
+| 12.70 | A writer | Sign-in as `writer-demo`, then `Create account` with 10 HBAR | Observed. The page of the accounts showed its forms, and the account was created. No capture was taken after the creation, because the page shows the private key |
+| 12.71 | A reader on the four pages | Sign-in as `reader-demo`, then the pages through the menu | Observed. On `/accounts`, `/transfer`, `/tokens` and `/topics`, each form that creates or sends is replaced by the message about the role `writer`. The look-up of an account, the list of the tokens and the form for the messages of a topic stay |
+
+Two instructions were needed that the quick start did not give: to wait for `keycloak-init`, and to choose passwords without `$`. The README now gives both. The rule about `$` comes from the documentation of Docker Compose and was not tried. This run does not show the quick start on a machine that has never built the project, nor the way without Docker.
+
 ## Not tested
 
-- The quick start from a clone made from GitHub.
+- The quick start on a machine that has never built the project, with the download of the packages and of the images, and the quick start without Docker.
 - The sign-in with the frontend in its container (the Compose stack).
 - The message `Your session has ended. Sign in again.` in a browser: unit tests only.
-- The forms hidden from a reader on `/accounts`, `/transfer` and `/topics` in a browser: unit tests only.
 - The backend alone in a container with a Keycloak outside it.
 - A token of Keycloak with a wrong issuer: this refusal was tested with tokens made by the tests only.
 - The brute force detection of Keycloak turned on. It was seen disabled (12.51), and repeated wrong passwords were not tried.

@@ -41,7 +41,7 @@ You need Node.js 22.12 or later, Keycloak 26.8.4 (with Docker or from its archiv
 1. Create the file of the credentials from its template: `copy backend\.env.example backend\.env` (PowerShell). The file `.env` is ignored by Git.
 2. Fill in `HEDERA_ACCOUNT_ID` and `HEDERA_PRIVATE_KEY` with a testnet account.
 3. From the root of the repository: `pnpm install`.
-4. Start Keycloak and create the two demo accounts. With Docker: create a file `.env` at the root of the repository with `KC_BOOTSTRAP_ADMIN_PASSWORD` and `DEMO_USER_PASSWORD`, two passwords of your own, then run `docker compose up -d keycloak keycloak-init`. Without Docker: see [Keycloak](docs/getting-started.md#keycloak).
+4. Start Keycloak and create the two demo accounts. With Docker: create a file `.env` at the root of the repository with `KC_BOOTSTRAP_ADMIN_PASSWORD` and `DEMO_USER_PASSWORD`, two passwords of your own (without `$`, which Docker Compose reads as a variable), then run `docker compose up -d keycloak keycloak-init`. `keycloak-init` creates the accounts, then stops: before you sign in, wait until `docker compose ps -a keycloak-init` shows `Exited (0)`. Without Docker: see [Keycloak](docs/getting-started.md#keycloak).
 5. Start the backend: `pnpm run start`. It listens on http://localhost:3000 and Swagger is on `/api`.
 6. In a second terminal, start the frontend: `pnpm --filter frontend dev`, then open http://localhost:3001.
 7. Click **Sign in**. `writer-demo` can read, create and send; `reader-demo` can only read. The password of both is the value of `DEMO_USER_PASSWORD`, or the one given to each account without Docker.
