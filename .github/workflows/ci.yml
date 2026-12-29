@@ -76,8 +76,8 @@ jobs:
       - name: Images
         run: docker image ls
 
-  # Starts the two services of compose.yaml with a throwaway backend/.env and
-  # checks that both answer. The key is generated here and is not an account.
+  # Starts the services of compose.yaml with throwaway secrets, then checks that
+  # they answer. The key is generated here and is not an account.
   stack:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -104,6 +104,14 @@ jobs:
           echo "::add-mask::$KEY"
           printf 'HEDERA_ACCOUNT_ID=0.0.1\nHEDERA_PRIVATE_KEY=%s\n' "$KEY" > .env
 
+      - name: Create a throwaway .env for Keycloak
+        run: |
+          ADMIN=$(openssl rand -hex 24)
+          DEMO=$(openssl rand -hex 24)
+          echo "::add-mask::$ADMIN"
+          echo "::add-mask::$DEMO"
+          printf 'KC_BOOTSTRAP_ADMIN_PASSWORD=%s\nDEMO_USER_PASSWORD=%s\n' "$ADMIN" "$DEMO" > .env
+
       - name: Docker Compose version
         run: docker compose version
 
@@ -121,6 +129,33 @@ jobs:
             test "$ok" = 1 || { echo "No answer from $url after 120 s"; exit 1; }
             echo "Answer from $url"
           done
+
+      # The route reads the database: refused without a token, served with one.
+      - name: Call a protected route without and with a token
+        run: |
+          set -a; . ./.env; set +a
+          status() { curl --silent --output /dev/null --write-out '%{http_code}' "$@"; }
+          route=http://127.0.0.1:3000/tokens
+          realm=http://127.0.0.1:8180/realms/hedera-wallet
+
+          code=$(status "$route")
+          test "$code" = 401 || { echo "Without a token: $code instead of 401"; exit 1; }
+          echo "Without a token: 401"
+
+          # Keycloak and its demo accounts take a while to be ready.
+          for i in $(seq 1 90); do
+            token=$(curl --silent --fail \
+              --data grant_type=password --data client_id=hedera-wallet-trial \
+              --data username=reader-demo --data-urlencode "password=$DEMO_USER_PASSWORD" \
+              "$realm/protocol/openid-connect/token" | jq -r '.access_token // empty') || true
+            if [ -n "$token" ]; then
+              code=$(status -H "Authorization: Bearer $token" "$route")
+              if [ "$code" = 200 ]; then echo "With the token of a reader: 200"; exit 0; fi
+            fi
+            sleep 2
+          done
+          echo "No 200 with the token of a reader after 90 tries (last status: $code)"
+          exit 1
 
       - name: Show the state and the logs of the stack
         if: failure()

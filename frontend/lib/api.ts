@@ -1,3 +1,5 @@
+import { getAccessToken } from "./auth-token";
+
 // The only place where the backend address is defined.
 // NEXT_PUBLIC_ variables are readable by any visitor of the site:
 // only the public API URL goes here, never a secret.
@@ -21,13 +23,19 @@ export function getErrorMessage(error: unknown): string {
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
 
+  // The JSON header is only needed when a body is sent, and the token only
+  // when someone is signed in.
+  const token = getAccessToken();
+  const headers = {
+    ...(init?.body ? { "Content-Type": "application/json" } : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...init?.headers,
+  };
+
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
       ...init,
-      // The JSON header is only needed when a body is sent.
-      headers: init?.body
-        ? { "Content-Type": "application/json", ...init.headers }
-        : init?.headers,
+      headers: Object.keys(headers).length > 0 ? headers : undefined,
     });
   } catch {
     // fetch rejects when the server is unreachable or the browser blocks

@@ -190,9 +190,81 @@ The checks were made on 2026-12-24, on a Windows 11 machine with PowerShell and 
 | 12.34 | No private key and no new identifier in the changes | A script over the 30 files changed on the branch since `main` (commit `d4a7acf`), with the documents of part 12c | Observed (2026-12-24). No PEM block. The strings that have the form of a key are a `publicKey` in an example of api.md and the truncated examples of two DTOs, all three already on `main`. No account, token or topic ID that was not already on `main`; the only new strings of that form are version numbers in `pnpm-lock.yaml`. |
 | 12.35 | The links of the changed documents | A script over the relative links of the 12 Markdown files changed on the branch | Observed (2026-12-24). 160 links, each with its file and its anchor. The addresses on the web were not followed. |
 
+### Part 12d. The checks of the tokens in the backend
+
+The checks were made on 2026-12-25 and 2026-12-26, on a Windows 11 machine with PowerShell, unless another place is given. The decisions are in [ADR 0027](adr/0027-keycloak-and-vault-for-authentication-and-signing.md) and the answers in [api.md](api.md#sign-in-and-roles).
+
+| Id | What | Where and how | Result |
+|---|---|---|---|
+| 12.36 | The tests written before the code | The new tests run on the code as it was | Observed (2026-12-25 and 2026-12-26, outputs of the terminal). With a verifier that did nothing, 11 of its 13 tests failed. Before the guard, 28 end-to-end tests failed and 34 passed. Before the declarations of Swagger, 1 failed and 62 passed |
+| 12.37 | The tests of the code at the end of the part | Backend: `pnpm test:cov`, the end-to-end tests, the lint, the format check and the build | Observed (2026-12-26, outputs of the terminal). 12 suites and 108 tests passed, 63 end-to-end tests passed, lint, format check and build without error |
+| 12.38 | The lockfile and the audit | `git diff` of `pnpm-lock.yaml`; `pnpm audit` on a copy that holds `jose`, in the Linux environment of the session | Observed (2026-12-25). `jose` is the only package added. 30 advisories, none for `jose` |
+| 12.39 | Real tokens, with Keycloak in Docker | `curl.exe` against the backend in the Compose stack | Observed (2026-12-25). `GET /` without a token 200; `GET /tokens` without a token 401, with a reader 200, with a writer 200; `POST /accounts/transfer` with `{}`: reader 403, writer 400 |
+| 12.40 | Swagger | The page `/api` of the backend run on Windows (Node v22.23.4), Keycloak in Docker | Observed (2026-12-25). `GET /tokens` without a token 401 and with a reader 200; `POST /accounts/transfer` with a reader 403; `POST /topics` with a writer 201, which created a topic on the testnet |
+| 12.41 | Keycloak without Docker | The archives of Keycloak 26.8.4 and of the JDK 21.0.13+9 (Temurin) extracted into a folder of the user, started as in [getting-started.md](getting-started.md#without-docker-windows) | Observed (2026-12-26, outputs of the terminal and screenshot). The realm was imported and the first start took 67.2 s. The two accounts were created and given their passwords with `kcadm.bat` |
+| 12.42 | Real tokens, with Keycloak from its archive | `curl.exe` against the backend started with `pnpm --filter backend start` | Observed (2026-12-26). The same six codes as in 12.39 |
+| 12.43 | An account created in the console | A third account with the role `reader`, created by hand in the console of Keycloak, then its token used in Swagger | Observed (2026-12-26, screenshots). `GET /tokens` 200; `POST /topics` 403 `Your account is not allowed to do this.` |
+| 12.44 | The frontend without sign-in | The page `/tokens` of the frontend run with `next dev` | Observed (2026-12-26, screenshot). The list shows `Sign in first.` |
+| 12.45 | The runs of the CI | The list of runs of the workflow on GitHub, not signed in | Observed. Run #147 (the commit that adds the call to a protected route): success, 3 min 4 s (2026-12-25). Run #148: success, 2 min 43 s (2026-12-25). Run #149, the last commit of the code: success, 2 min 55 s (2026-12-26). The logs were not read, since they need a sign-in, with one exception: on a screenshot taken from a signed-in browser, the step `Call a protected route without and with a token` of run #149 shows `Without a token: 401` and `With the token of a reader: 200`, and the job `stack` took 2 min 47 s |
+| 12.46 | A token of another client | A token of the client `admin-cli` of the same realm, for the account `reader-demo`, sent to `GET /tokens` of the backend run on Windows, Keycloak from its archive | Observed (2026-12-26, output of the terminal). 401 `The token is not valid.`, where the token of `hedera-wallet-trial` got 200. The answer does not name the failed check. From the realm file, only `hedera-wallet-trial` adds the audience `hedera-wallet-api` |
+| 12.47 | An expired token of Keycloak | The same token of a reader sent twice, before and after its lifetime | Observed (2026-12-26, outputs of the terminal). Lifetime 300 s. 200 at 10:04:23, then 401 `The token is not valid.` at 10:10:08 |
+| 12.48 | The sign-in service stopped | A token taken just before Keycloak was stopped; the backend restarted, so that it held no key; then `GET /tokens` | Observed (2026-12-26, output of the terminal). 503 `The sign-in service cannot be reached.` |
+| 12.49 | Keycloak alone with Docker | `docker compose up -d keycloak keycloak-init`, after Keycloak from its archive was stopped | Observed (2026-12-26, outputs of the terminal). `keycloak` up on `127.0.0.1:8180`; `keycloak-init` exited with code 0 and reported the two accounts ready. The containers existed already (the accounts were reported as existing), so this was not a first start |
+| 12.50 | The backend on the machine with the Keycloak of Docker | `pnpm --filter backend start`, and `curl.exe` with a token of a reader given by the container | Observed (2026-12-26, output of the terminal). `GET /tokens` 200 |
+| 12.51 | The defence of Keycloak against guessing passwords | The console of Keycloak from its archive: Realm settings, Security defenses, Brute force detection | Observed (2026-12-26, screenshot). `Brute Force Mode` is `Disabled`. The realm file does not set it (from the code) |
+
+### Part 12e. The sign-in in the frontend
+
+The checks were made on 2026-12-28, on a Windows 11 machine with PowerShell. The browser was Chrome unless another one is given. The frontend ran in production mode (`build`, then `start`), the backend on the machine and Keycloak in Docker.
+
+| Id | What | Where and how | Result |
+|---|---|---|---|
+| 12.52 | The tests written before the code | The new tests run on the code as it was | Observed (outputs of the terminal). Sign-in: 27 of 377 tests failed. Roles: 14 of 403. Messages on the home page: 2 of 405. Button `Signing in…`: 2 of 408 |
+| 12.53 | The checks of the frontend at the end of the part | `pnpm --filter frontend lint`, `format:check`, `test` and `build` | Observed. 27 suites and 408 tests passed; lint, format check and build without error; the build lists the route `/auth/callback`. `test:cov`: 93.29 % of statements, 96.63 % of branches, 96.62 % of functions and 93.29 % of lines; three files have no test |
+| 12.54 | The realm with the new client | `docker compose rm -sf keycloak keycloak-init`, then `up -d keycloak keycloak-init` | Observed. `keycloak-init` exited with code 0 and reported the two accounts ready |
+| 12.55 | A visitor who is not signed in | The page `/transfer`, then `Sign in` | Observed. `Sign in to use the wallet.`, then the page of Keycloak, with the client `hedera-wallet-frontend` and `code_challenge_method=S256` |
+| 12.56 | A writer | Sign-in as `writer-demo`, then the creation and the activation of an account | Observed. The header shows the name and `Sign out`. `POST /accounts` 201, and the account is the active one. At the first sign-in, the first click got no answer and a second click was needed: the cause was not checked |
+| 12.57 | The renewal of the token | The network panel, a few minutes after a sign-in | Observed. A second `token` request, answered 200, was sent with no action of the user |
+| 12.58 | Signing out | `Sign out`, then `Sign in` | Observed. Keycloak asks for the password again. After the sign-in, no account is active. The sign-out leaves the page, which empties its memory too |
+| 12.59 | A reader | Sign-in as `reader-demo`, then the page `/tokens` | Observed. The three forms are replaced by the message about the role `writer`, the header has no place for an active account, and the list of the tokens loads (`GET /tokens` 200 after a preflight 204), with no change of the backend |
+| 12.60 | A reload | F5 while signed in, then `Sign in` | Observed. The page is signed out; the click signs in again |
+| 12.61 | The storage of the browser | The application panel of the developer tools | Observed. Session storage empty, no IndexedDB database. Local storage held one entry `oidc.<id>`, left by a sign-in that was interrupted; it was gone after a sign-in made more than 15 minutes later. The library removes states older than 900 s (from the code of `oidc-client-ts` 3.5.0) |
+| 12.62 | The cookies | The same panel, on `localhost:3001` | Observed. Four cookies of Keycloak are listed, because cookies are not separated by port. The code of the wallet writes no cookie (from the code) |
+| 12.63 | Keycloak stopped | `docker compose stop keycloak`, reload of the home page, `Sign in` | Observed. `The sign-in service cannot be reached.` From the code, the home page showed no message before the change of this part |
+| 12.64 | The button during the sign-in | Edge, with the network slowed down in the developer tools | Observed. `Signing in…`, disabled. After Back from the page of Keycloak, `Sign in` can be clicked again. The browser had loaded the page again, so the return to a page kept in memory was not tried; a unit test covers it |
+| 12.65 | The notices of the browser | The issues panel on `/accounts` after a sign-in | Observed. One notice, on four form fields without `id` or `name` (item 37) |
+| 12.66 | The development server | `pnpm --filter frontend dev`, Edge, `Sign in` as `reader-demo` | Observed. The header shows the name, the `token` request answered 200, and the console lists no problem |
+
+### The quick start from a clone
+
+The quick start of the [README](../README.md#quick-start) was followed on 2026-12-29, after part 12e, in a new folder on the same Windows 11 machine, with PowerShell and Edge.
+
+| Id | What | Where and how | Result |
+|---|---|---|---|
+| 12.67 | The clone and the installation | `git clone -b feature/authentication` from GitHub (commit `9cde1c7`), `backend/.env` from its template, `pnpm install` | Observed (outputs of the terminal). The tree was clean. `pnpm install` ended without error and downloaded no package: the 1180 packages came from the store of the machine. It warned that the build scripts of `@parcel/watcher` and `@scarf/scarf` were ignored |
+| 12.68 | Keycloak and the demo accounts | The containers of Keycloak already there were removed; a root `.env` with two passwords; `docker compose up -d keycloak keycloak-init`, then `docker compose ps -a` | Observed. `keycloak-init` was still running 18 seconds after its start, and was seen exited with code 0 about three minutes after it. The image of Keycloak was already on the machine |
+| 12.69 | The application | `pnpm run start`, then `pnpm --filter frontend dev` in a second terminal | Observed. The backend started, and the home page showed `Sign in`, with no `.env.local` in the frontend |
+| 12.70 | A writer | Sign-in as `writer-demo`, then `Create account` with 10 HBAR | Observed. The page of the accounts showed its forms, and the account was created. No capture was taken after the creation, because the page shows the private key |
+| 12.71 | A reader on the four pages | Sign-in as `reader-demo`, then the pages through the menu | Observed. On `/accounts`, `/transfer`, `/tokens` and `/topics`, each form that creates or sends is replaced by the message about the role `writer`. The look-up of an account, the list of the tokens and the form for the messages of a topic stay |
+
+Two instructions were needed that the quick start did not give: to wait for `keycloak-init`, and to choose passwords without `$`. The README now gives both. The rule about `$` comes from the documentation of Docker Compose and was not tried. This run does not show the quick start on a machine that has never built the project, nor the way without Docker.
+
+### The lock after wrong passwords
+
+The check was made on 2026-12-29, on the same machine, with Keycloak in Docker, the frontend in development mode and Edge.
+
+| Id | What | Where and how | Result |
+|---|---|---|---|
+| 12.72 | The lock of an account after wrong passwords | The realm file with `bruteForceProtected` and a `failureFactor` of 5; `docker compose up -d keycloak keycloak-init`; five wrong passwords for `reader-demo`, then the right one, then the right one again about two minutes later | Observed (outputs of the terminal, screenshots and report of the author). The realm was imported and `keycloak-init` exited with code 0. The right password, typed just after the five failures, was refused with `Invalid username or password.`; about two minutes later it was accepted. The settings were not read in the console of Keycloak |
+
 ## Not tested
 
-- The quick start from a clone made from GitHub.
+- The quick start on a machine that has never built the project, with the download of the packages and of the images, and the quick start without Docker.
+- The sign-in with the frontend in its container (the Compose stack).
+- The message `Your session has ended. Sign in again.` in a browser: unit tests only.
+- The backend alone in a container with a Keycloak outside it.
+- A token of Keycloak with a wrong issuer: this refusal was tested with tokens made by the tests only.
+- The lock of Keycloak beyond the first one (ten failures or more), and the lock through the client `hedera-wallet-trial`.
 - The cases listed in "Not tested" of [api.md](api.md).
 - A failure of a unit test, of the lint, of the format check, of the end-to-end test or of a frontend step in the CI ([ci.md](ci.md)).
 - A real leak of a private key in a page: the five leak tests of the pages were not seen failing (10.7).

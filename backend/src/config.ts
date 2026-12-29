@@ -5,6 +5,8 @@ export const DEFAULT_CORS_ORIGIN = 'http://localhost:3001';
 export const DEFAULT_PORT = 3000;
 export const DEFAULT_DATABASE_PATH = 'hedera-wallet.db';
 export const DEFAULT_MIRROR_NODE_URL = 'https://testnet.mirrornode.hedera.com';
+export const DEFAULT_AUTH_ISSUER = 'http://localhost:8180/realms/hedera-wallet';
+export const DEFAULT_AUTH_AUDIENCE = 'hedera-wallet-api';
 
 // The one origin allowed to call the API from a browser. An empty value gives the default.
 export function getCorsOrigin(): string {
@@ -19,6 +21,25 @@ export function getDatabasePath(): string {
 // The mirror node that gives the decimals of the tokens. An empty value gives the default.
 export function getMirrorNodeUrl(): string {
   return process.env.MIRROR_NODE_URL || DEFAULT_MIRROR_NODE_URL;
+}
+
+// Who must have issued the access tokens: the address written inside them.
+export function getAuthIssuer(): string {
+  return process.env.AUTH_ISSUER || DEFAULT_AUTH_ISSUER;
+}
+
+// Who the access tokens must be meant for.
+export function getAuthAudience(): string {
+  return process.env.AUTH_AUDIENCE || DEFAULT_AUTH_AUDIENCE;
+}
+
+// Where the signing keys are read. It differs from the issuer when the backend
+// reaches Keycloak by another address, as inside Docker.
+export function getAuthJwksUrl(): string {
+  return (
+    process.env.AUTH_JWKS_URL ||
+    `${getAuthIssuer()}/protocol/openid-connect/certs`
+  );
 }
 
 // The port the API listens on. An absent or empty value gives the default.

@@ -16,6 +16,7 @@ import { Callout } from "@/components/ui/Callout";
 import { CodeValue } from "@/components/ui/CodeValue";
 import { Field, Input, Textarea } from "@/components/ui/Field";
 import { PageHeader, Panel, PanelList } from "@/components/ui/Panel";
+import { WriterOnly } from "@/components/WriterOnly";
 
 export default function TopicsPage() {
   // Create a topic
@@ -133,18 +134,20 @@ export default function TopicsPage() {
           title="Create a topic"
           description="A topic is a channel for messages on the Hedera network. The memo is optional."
         >
-          <form onSubmit={handleCreate} className="flex flex-col gap-4">
-            <Field label="Memo (optional)">
-              <Input
-                value={memoInput}
-                onChange={(event) => setMemoInput(event.target.value)}
-                placeholder="My first topic"
-              />
-            </Field>
-            <Button type="submit" disabled={creating}>
-              {creating ? "Creating..." : "Create topic"}
-            </Button>
-          </form>
+          <WriterOnly>
+            <form onSubmit={handleCreate} className="flex flex-col gap-4">
+              <Field label="Memo (optional)">
+                <Input
+                  value={memoInput}
+                  onChange={(event) => setMemoInput(event.target.value)}
+                  placeholder="My first topic"
+                />
+              </Field>
+              <Button type="submit" disabled={creating}>
+                {creating ? "Creating..." : "Create topic"}
+              </Button>
+            </form>
+          </WriterOnly>
 
           {createError && <Callout tone="danger">{createError}</Callout>}
 
@@ -163,25 +166,27 @@ export default function TopicsPage() {
           title="Publish a message"
           description="The backend signs the message with its operator account."
         >
-          <form onSubmit={handleSend} className="flex flex-col gap-4">
-            <Field label="Topic ID">
-              <Input
-                value={sendTopicInput}
-                onChange={(event) => setSendTopicInput(event.target.value)}
-                placeholder="0.0.123456"
-              />
-            </Field>
-            <Field label="Message">
-              <Textarea
-                rows={3}
-                value={messageInput}
-                onChange={(event) => setMessageInput(event.target.value)}
-              />
-            </Field>
-            <Button type="submit" disabled={sending}>
-              {sending ? "Publishing..." : "Publish"}
-            </Button>
-          </form>
+          <WriterOnly>
+            <form onSubmit={handleSend} className="flex flex-col gap-4">
+              <Field label="Topic ID">
+                <Input
+                  value={sendTopicInput}
+                  onChange={(event) => setSendTopicInput(event.target.value)}
+                  placeholder="0.0.123456"
+                />
+              </Field>
+              <Field label="Message">
+                <Textarea
+                  rows={3}
+                  value={messageInput}
+                  onChange={(event) => setMessageInput(event.target.value)}
+                />
+              </Field>
+              <Button type="submit" disabled={sending}>
+                {sending ? "Publishing..." : "Publish"}
+              </Button>
+            </form>
+          </WriterOnly>
 
           {sendError && <Callout tone="danger">{sendError}</Callout>}
 

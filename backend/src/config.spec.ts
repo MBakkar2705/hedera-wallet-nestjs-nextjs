@@ -1,8 +1,13 @@
 import {
+  DEFAULT_AUTH_AUDIENCE,
+  DEFAULT_AUTH_ISSUER,
   DEFAULT_CORS_ORIGIN,
   DEFAULT_DATABASE_PATH,
   DEFAULT_MIRROR_NODE_URL,
   DEFAULT_PORT,
+  getAuthAudience,
+  getAuthIssuer,
+  getAuthJwksUrl,
   getCorsOrigin,
   getDatabasePath,
   getMirrorNodeUrl,
@@ -15,6 +20,9 @@ describe('config', () => {
     PORT: process.env.PORT,
     DATABASE_PATH: process.env.DATABASE_PATH,
     MIRROR_NODE_URL: process.env.MIRROR_NODE_URL,
+    AUTH_ISSUER: process.env.AUTH_ISSUER,
+    AUTH_AUDIENCE: process.env.AUTH_AUDIENCE,
+    AUTH_JWKS_URL: process.env.AUTH_JWKS_URL,
   };
 
   beforeEach(() => {
@@ -22,6 +30,9 @@ describe('config', () => {
     delete process.env.PORT;
     delete process.env.DATABASE_PATH;
     delete process.env.MIRROR_NODE_URL;
+    delete process.env.AUTH_ISSUER;
+    delete process.env.AUTH_AUDIENCE;
+    delete process.env.AUTH_JWKS_URL;
   });
 
   afterAll(() => {
@@ -32,6 +43,31 @@ describe('config', () => {
         process.env[name] = value;
       }
     }
+  });
+
+  describe('the settings of the sign-in', () => {
+    it('are those of the local Keycloak when nothing is set', () => {
+      expect(getAuthIssuer()).toBe(DEFAULT_AUTH_ISSUER);
+      expect(getAuthAudience()).toBe(DEFAULT_AUTH_AUDIENCE);
+      expect(getAuthJwksUrl()).toBe(
+        `${DEFAULT_AUTH_ISSUER}/protocol/openid-connect/certs`,
+      );
+    });
+
+    it('reads the signing keys under the issuer that is set', () => {
+      process.env.AUTH_ISSUER = 'https://id.example/realms/wallet';
+
+      expect(getAuthJwksUrl()).toBe(
+        'https://id.example/realms/wallet/protocol/openid-connect/certs',
+      );
+    });
+
+    it('can read the signing keys at another address than the issuer', () => {
+      process.env.AUTH_JWKS_URL = 'http://keycloak:8080/certs';
+
+      expect(getAuthJwksUrl()).toBe('http://keycloak:8080/certs');
+      expect(getAuthIssuer()).toBe(DEFAULT_AUTH_ISSUER);
+    });
   });
 
   describe('getCorsOrigin()', () => {

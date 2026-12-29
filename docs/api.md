@@ -2,6 +2,8 @@
 
 The backend is a REST API on the Hedera testnet. It listens on `http://localhost:3000` by default (see [getting-started.md](getting-started.md#environment-variables)). Swagger is on `http://localhost:3000/api` (title "Hedera Wallet API by M.Bakkar", version 1.0): it is the interactive reference of every route. This page gives the overview, the errors and the requests that were run.
 
+Since part 12d, every route but `GET /` asks for a token of Keycloak and a role (see [Sign-in and roles](#sign-in-and-roles)).
+
 Testnet only. The operator account pays the fees of the transactions the backend sends.
 
 ## How to read this page
@@ -12,21 +14,38 @@ Testnet only. The operator account pays the fees of the transactions the backend
 
 ## The 11 routes
 
-| Route | What it does | Success | Table written |
-|---|---|---|---|
-| `GET /` | Says that the backend is reachable. | 200 | none |
-| `POST /accounts` | Creates an account. | 201 | `accounts` |
-| `GET /accounts/:accountId` | Reads the balance, the tokens and the key of an account on Hedera. | 200 | none |
-| `POST /accounts/transfer` | Sends HBAR from one account to another. | 201 | none |
-| `POST /tokens` | Creates a token. | 201 | `tokens` |
-| `GET /tokens` | Lists the tokens created by this backend, newest first. | 200 | none |
-| `POST /tokens/associate` | Associates an account with a token. | 201 | `associations` |
-| `POST /tokens/transfer` | Sends tokens from one account to another. | 201 | `token_transfers` |
-| `POST /topics` | Creates a topic. | 201 | `topics` |
-| `POST /topics/:topicId/messages` | Sends a message to a topic. | 201 | `messages` |
-| `GET /topics/:topicId/messages` | Lists the messages of a topic stored by this backend. | 200 | none |
+| Route | Role | What it does | Success | Table written |
+|---|---|---|---|---|
+| `GET /` | none | Says that the backend is reachable. | 200 | none |
+| `POST /accounts` | `writer` | Creates an account. | 201 | `accounts` |
+| `GET /accounts/:accountId` | `reader` | Reads the balance, the tokens and the key of an account on Hedera. | 200 | none |
+| `POST /accounts/transfer` | `writer` | Sends HBAR from one account to another. | 201 | none |
+| `POST /tokens` | `writer` | Creates a token. | 201 | `tokens` |
+| `GET /tokens` | `reader` | Lists the tokens created by this backend, newest first. | 200 | none |
+| `POST /tokens/associate` | `writer` | Associates an account with a token. | 201 | `associations` |
+| `POST /tokens/transfer` | `writer` | Sends tokens from one account to another. | 201 | `token_transfers` |
+| `POST /topics` | `writer` | Creates a topic. | 201 | `topics` |
+| `POST /topics/:topicId/messages` | `writer` | Sends a message to a topic. | 201 | `messages` |
+| `GET /topics/:topicId/messages` | `reader` | Lists the messages of a topic stored by this backend. | 200 | none |
 
 The column "Table written" is from the code. The tables are described in [data-model.md](data-model.md).
+
+## Sign-in and roles
+
+A request carries the access token in the header `Authorization: Bearer <token>`. How to get one by hand: [getting-started.md](getting-started.md#get-a-token-and-call-the-api).
+
+- The backend checks the signature with the public keys of Keycloak, the algorithm (RS256 only), the issuer, the audience and the expiry. The roles are read from `realm_access.roles`.
+- `writer` can also read.
+- From the code, a route that has no rule is closed to everyone. An e2e test compares the rule of every route with a list.
+- Swagger announces 401, 403 and 503 on the protected routes, and has a button "Authorize".
+
+| Call | Without a token | `reader` | `writer` |
+|---|---|---|---|
+| `GET /` | 200 | | |
+| `GET /tokens` | 401 | 200 | 200 |
+| `POST /accounts/transfer` with `{}` | | 403 | 400 |
+
+Observed on 2026-12-25 with Keycloak in Docker, and on 2026-12-26 with Keycloak from its archive on Windows. The 400 shows that the request passed the check of the access and was refused by the validation.
 
 ## Errors
 
@@ -44,6 +63,10 @@ An error has this shape. `message` is a text, or an array of texts when several 
 | 400 | An ID is malformed. | `failed to parse entity id: abc`. The text comes from the Hedera SDK. |
 | 400 | A private key cannot be read. | `The private key is not valid: use a DER key or 64 hexadecimal characters` |
 | 400 | Hedera refuses the transaction. | `Hedera rejected the request: ` followed by the status of Hedera. |
+| 401 | No token in the header. | `Sign in first.` |
+| 401 | The token is not valid: wrong signature, issuer, audience or algorithm, or expired. | `The token is not valid.` |
+| 403 | The account does not have the role that the route asks for. | `Your account is not allowed to do this.` |
+| 503 | The keys of Keycloak cannot be read. | `The sign-in service cannot be reached.` |
 | 404 | Hedera does not know the account. | `Hedera does not know this account (INVALID_ACCOUNT_ID)` |
 | 429 | Too many requests on the route in one minute (see [Limits](#limits)). | `Too many requests. Wait a minute and try again.` This body has no `error` field. |
 | 500 | Any other error. | From the code: `Internal server error`. Not observed. |
@@ -62,7 +85,7 @@ Statuses of Hedera observed in a 400:
 
 ## Limits
 
-The limits protect the balance of the operator account. They slow down an abuse and do not stop it: the backend has no authentication.
+The limits protect the balance of the operator account. They slow down an abuse and do not stop it: a signed-in `writer` can still spend within them.
 
 ### Requests per minute
 
@@ -73,7 +96,7 @@ The limits protect the balance of the operator account. They slow down an abuse 
 | `GET /`, called by the health check of Compose. | none |
 
 - The count is kept for each route and each client address. From the code, it is in the memory of the process, so a restart sets it back to zero.
-- A request refused with a 400 counts too.
+- A request refused with a 400 counts too, and so does one refused with a 401 or a 403: the limit is applied before the check of the token (e2e test for the 401).
 - Above the limit the answer is a 429 with the header `Retry-After`, in seconds. Observed on `POST /accounts/transfer`: ten answers 400, then a 429 with `Retry-After: 60`.
 
 ### Maximum values
@@ -83,6 +106,8 @@ The maximum of each field is in the tables below. A larger value gives a 400 and
 Observed from the accounts page with 11 HBAR: `initialBalance must not be greater than 10`.
 
 ## Examples with curl.exe
+
+The examples below were run before part 12d, without a token. To run one now, add `-H "Authorization: Bearer $token"` to it, except on `GET /` (see [getting-started.md](getting-started.md#get-a-token-and-call-the-api)).
 
 The examples use `curl.exe` in PowerShell. The body goes through standard input (`--data-binary "@-"`). With `-d` and escaped quotes (`\"`), the backend received a body that was not valid JSON.
 
@@ -312,6 +337,7 @@ Response 200, a text: `Welcome to Hedera Wallet API by M. Bakkar!`
 - An account whose key is not a single key (`key` is `null` in the code).
 - A token whose decimals cannot be read (`decimals` and `amount` are `null` in the code).
 - The 500 response.
+- A token of Keycloak that has a wrong issuer. Tests check this refusal with tokens that the tests make.
 - Over HTTP, the maximum values other than the one of `initialBalance`. Unit tests check them on the DTOs.
 - In the running stack, the limit of 10 on the routes other than `POST /accounts/transfer`, and the limit of 60. The e2e tests check them.
 - Which client address the backend sees behind Docker or a proxy, so whether two clients share one count.

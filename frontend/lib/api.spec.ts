@@ -1,5 +1,6 @@
 /** @jest-environment node */
 import { API_BASE_URL, ApiError, getErrorMessage, request } from "./api";
+import { setAccessToken } from "./auth-token";
 
 type Fetch = typeof fetch;
 
@@ -27,6 +28,7 @@ beforeEach(() => {
 
 afterEach(() => {
   globalThis.fetch = originalFetch;
+  setAccessToken(null);
 });
 
 describe("request", () => {
@@ -54,6 +56,29 @@ describe("request", () => {
     await request("/accounts/0.0.1");
 
     expect(fetchMock.mock.calls[0][1]?.headers).toBeUndefined();
+  });
+
+  it("sends the token of the signed-in user", async () => {
+    setAccessToken("not-a-real-token");
+    fetchMock.mockResolvedValueOnce(json({}));
+
+    await request("/tokens");
+
+    expect(fetchMock.mock.calls[0][1]?.headers).toEqual({
+      Authorization: "Bearer not-a-real-token",
+    });
+  });
+
+  it("sends the token together with a body", async () => {
+    setAccessToken("not-a-real-token");
+    fetchMock.mockResolvedValueOnce(json({}));
+
+    await request("/topics", { method: "POST", body: "{}" });
+
+    expect(fetchMock.mock.calls[0][1]?.headers).toEqual({
+      "Content-Type": "application/json",
+      Authorization: "Bearer not-a-real-token",
+    });
   });
 
   it("adds the JSON header when there is a body", async () => {

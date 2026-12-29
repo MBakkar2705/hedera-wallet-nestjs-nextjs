@@ -16,6 +16,10 @@ async function bootstrap() {
     .setTitle('Hedera Wallet API by M.Bakkar')
     .setDescription('Backend minimalist for Hedera wallet operations')
     .setVersion('1.0')
+    // The "Authorize" button: the token pasted there goes with every request
+    // tried from the page. It is not kept when the page is reloaded.
+    .addBearerAuth()
+    .addSecurityRequirements('bearer')
     .build();
 
   const document = SwaggerModule.createDocument(app, config);

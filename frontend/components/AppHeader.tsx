@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ActiveAccountBar } from "./ActiveAccountBar";
+import { AuthControls } from "./AuthControls";
 import { BrandMark } from "./BrandMark";
 
 const links = [
@@ -32,6 +33,8 @@ export function AppHeader() {
         </div>
 
         <ActiveAccountBar />
+
+        <AuthControls />
 
         <nav
           aria-label="Sections"

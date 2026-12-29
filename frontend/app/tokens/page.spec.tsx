@@ -1,5 +1,6 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useAuth } from "@/lib/auth";
 import { ApiError } from "@/lib/api";
 import { getAccount, type AccountInfo } from "@/lib/accounts";
 import type { ActiveAccount } from "@/lib/active-account";
@@ -22,6 +23,7 @@ import {
   TEST_ACCOUNT,
   watchLeaks,
   type User,
+  signedInAs,
 } from "@/lib/test-utils";
 import TokensPage from "./page";
 
@@ -197,6 +199,13 @@ afterEach(() => {
   jest.resetAllMocks();
   jest.restoreAllMocks();
 });
+
+jest.mock("@/lib/auth", () => ({ useAuth: jest.fn() }));
+const READ_ONLY =
+  "Your account can only read. This action needs the writer role.";
+
+// The forms are tested as a writer sees them. What a reader sees is at the end.
+beforeEach(() => jest.mocked(useAuth).mockReturnValue(signedInAs(true)));
 
 describe("TokensPage", () => {
   it("shows the title and the four panels", async () => {
@@ -859,6 +868,32 @@ describe("TokensPage", () => {
       await typeToken(user, "0.0.3000");
 
       expect(transferPanel().getByText(HINT_UNKNOWN)).toBeInTheDocument();
+    });
+  });
+
+  describe("for a reader", () => {
+    beforeEach(() => jest.mocked(useAuth).mockReturnValue(signedInAs(false)));
+
+    it.each([
+      "Create a token",
+      "Associate the active account",
+      "Transfer tokens",
+    ])("shows a message instead of the form: %s", async (title) => {
+      await renderPage();
+
+      const panel = within(getPanel(title));
+      expect(panel.getByText(READ_ONLY)).toBeInTheDocument();
+      expect(panel.queryByRole("button")).not.toBeInTheDocument();
+      expect(panel.queryByRole("textbox")).not.toBeInTheDocument();
+      expect(panel.queryByRole("link")).not.toBeInTheDocument();
+    });
+
+    it("can still read the list of tokens", async () => {
+      await renderPage();
+
+      const panel = within(getPanel("Tokens created here"));
+      expect(listTokensMock).toHaveBeenCalled();
+      expect(panel.queryByText(READ_ONLY)).not.toBeInTheDocument();
     });
   });
 });

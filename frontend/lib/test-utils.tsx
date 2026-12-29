@@ -2,6 +2,7 @@ import { inspect } from "node:util";
 import { useEffect, type ReactElement } from "react";
 import { render, screen } from "@testing-library/react";
 import type userEvent from "@testing-library/user-event";
+import type { Auth } from "@/lib/auth";
 import {
   ActiveAccountProvider,
   useActiveAccount,
@@ -18,6 +19,26 @@ export const TEST_ACCOUNT: ActiveAccount = {
   accountId: "0.0.5",
   privateKey: "not-a-real-private-key",
 };
+
+// What useAuth returns to a signed-in user, for the specs that mock it.
+export function signedInAs(canWrite: boolean): Auth {
+  const userName = canWrite ? "writer-demo" : "reader-demo";
+  return {
+    state: { status: "signedIn", userName, canWrite },
+    signIn: () => undefined,
+    signOut: () => undefined,
+  };
+}
+
+// A token that only looks like one: it is not signed and no server accepts it.
+// The claims are written in base64url, as in a token of Keycloak.
+export function fakeToken(claims: object): string {
+  const payload = btoa(JSON.stringify(claims))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+  return `not-a-real-header.${payload}.not-a-real-signature`;
+}
 
 // Activates an account as soon as it is shown.
 function Activate({ account }: { account: ActiveAccount }) {

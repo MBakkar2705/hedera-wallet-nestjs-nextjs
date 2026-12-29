@@ -2,6 +2,7 @@ import { Controller, Post, Body, Param, Get } from '@nestjs/common';
 import { TopicsService } from './topics.service';
 import { Throttle } from '@nestjs/throttler';
 import { PAID_ROUTE_LIMIT } from '../rate-limit';
+import { Access } from '../auth/access';
 import { CreateTopicDto } from './dto/create-topic.dto/create-topic.dto';
 import { SendMessageDto } from './dto/send-message.dto/send-message.dto';
 import {
@@ -20,6 +21,7 @@ export class TopicsController {
 
   @Throttle(PAID_ROUTE_LIMIT)
   @Post()
+  @Access('writer')
   @ApiOperation({ summary: 'Create a new HCS topic on Hedera testnet' })
   @ApiBody({ type: CreateTopicDto })
   @ApiResponse({ status: 201, description: 'Topic successfully created' })
@@ -33,6 +35,7 @@ export class TopicsController {
 
   @Throttle(PAID_ROUTE_LIMIT)
   @Post(':topicId/messages')
+  @Access('writer')
   @ApiOperation({ summary: 'Submit a message to an existing HCS topic' })
   @ApiParam({ name: 'topicId', description: 'Target topic ID on Hedera' })
   @ApiBody({ type: SendMessageDto })
@@ -56,6 +59,7 @@ export class TopicsController {
       'Messages retrieved from local persistence (an empty list when the topic has no message)',
   })
   @Get(':topicId/messages')
+  @Access('reader')
   getMessages(@Param('topicId') topicId: string): Promise<MessageEntity[]> {
     return this.topicsService.getMessages(topicId);
   }
