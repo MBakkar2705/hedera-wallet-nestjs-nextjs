@@ -4,9 +4,11 @@ import {
   Catch,
   HttpException,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { BaseExceptionFilter } from '@nestjs/core';
 import { StatusError } from '@hashgraph/sdk';
+import { VaultError } from './vault-signer';
 
 // Status Hedera returns for an unknown account.
 // Observed on GET /accounts/0.0.99999999.
@@ -24,6 +26,11 @@ export function toHttpException(exception: unknown): HttpException | null {
   // Already an HTTP error: nothing to change.
   if (exception instanceof HttpException) {
     return null;
+  }
+
+  // Vault did not sign: the request itself is not at fault.
+  if (exception instanceof VaultError) {
+    return new ServiceUnavailableException(exception.message);
   }
 
   // Hedera refused the transaction or the query (precheck or receipt).

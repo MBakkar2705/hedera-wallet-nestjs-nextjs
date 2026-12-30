@@ -15,6 +15,7 @@ import {
   TransactionId,
 } from '@hashgraph/sdk';
 import { HederaExceptionFilter } from './hedera-exception.filter';
+import { VaultError } from './vault-signer';
 
 // Real SDK error class, so the test checks what the SDK really throws.
 function precheckError(status: Status) {
@@ -52,6 +53,11 @@ class BoomController {
   @Get('http-error')
   httpError(): never {
     throw new NotFoundException('Nothing here');
+  }
+
+  @Get('vault-sealed')
+  vaultSealed(): never {
+    throw new VaultError('Vault is sealed or unavailable');
   }
 
   @Get('unexpected')
@@ -138,6 +144,19 @@ describe('HederaExceptionFilter', () => {
       statusCode: 404,
       message: 'Nothing here',
       error: 'Not Found',
+    });
+  });
+
+  it('maps a Vault error to 503', async () => {
+    const response = await request(app.getHttpServer()).get(
+      '/boom/vault-sealed',
+    );
+
+    expect(response.status).toBe(503);
+    expect(response.body).toEqual({
+      statusCode: 503,
+      message: 'Vault is sealed or unavailable',
+      error: 'Service Unavailable',
     });
   });
 
