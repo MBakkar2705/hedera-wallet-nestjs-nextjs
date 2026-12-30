@@ -25,6 +25,8 @@ services:
       DATABASE_PATH: /data/hedera-wallet.db
       # Inside Docker, Keycloak is reached by its service name.
       AUTH_JWKS_URL: http://keycloak:8080/realms/hedera-wallet/protocol/openid-connect/certs
+      # Inside Docker, Vault is reached by its service name.
+      VAULT_ADDR: http://vault:8200
     volumes:
       - wallet-data:/data
     ports:
