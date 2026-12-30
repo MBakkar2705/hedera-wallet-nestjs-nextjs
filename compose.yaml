@@ -96,7 +96,11 @@ services:
     volumes:
       - ./vault/vault.hcl:/vault/config/vault.hcl:ro
       - vault-data:/vault/file
+      - ./vault/backend-policy.hcl:/vault/backend-policy.hcl:ro
+      - ./vault/setup-backend-access.sh:/vault/setup-backend-access.sh:ro
+      - vault-logs:/vault/logs
 
 volumes:
   wallet-data:
   vault-data:
+  vault-logs:
