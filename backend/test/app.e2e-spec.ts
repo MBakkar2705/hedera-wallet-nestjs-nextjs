@@ -26,9 +26,14 @@ describe('AppController (e2e)', () => {
     tokens = await createTestTokens();
     writer = await tokens.bearer('writer');
     // Throwaway credentials: no .env file needed, and nothing real is used.
-    const key = PrivateKey.generateED25519().toStringDer();
+    const { publicKey } = PrivateKey.generateED25519();
     process.env.HEDERA_ACCOUNT_ID = '0.0.1';
-    process.env.HEDERA_PRIVATE_KEY = key;
+    process.env.HEDERA_PUBLIC_KEY = Buffer.from(
+      publicKey.toBytesRaw(),
+    ).toString('base64');
+    // Vault is only called at the first signature, and these tests sign nothing.
+    process.env.VAULT_ROLE_ID = 'test-role-id';
+    process.env.VAULT_SECRET_ID = 'test-secret-id';
     // Fixed here so the CORS tests do not depend on the shell environment.
     process.env.CORS_ORIGIN = 'http://localhost:3001';
     // A throwaway database file: the test never opens the real hedera-wallet.db.
