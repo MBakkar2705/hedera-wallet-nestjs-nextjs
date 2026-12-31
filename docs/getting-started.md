@@ -6,13 +6,13 @@ How to install, configure and run the wallet on the Hedera testnet. Use testnet 
 
 - **Node.js 22, version 22.12 or later.** Node.js 22 is the version used by the CI (`.github/workflows/ci.yml`) and by the Docker images (`backend/Dockerfile` and `frontend/Dockerfile`). The backend is compiled to CommonJS and loads `jose`, an ES module, with `require`, which needs 22.12. The repository does not declare a minimum version.
 - **pnpm 10.11.0**, the version fixed by `packageManager` in the root `package.json`. With Corepack: `corepack enable`.
-- **A Hedera testnet account** for the backend: its account ID and its private key are the operator variables below.
+- **A funded Hedera testnet account**, used once to create the operator account whose key lives in Vault (see [Vault](#vault)).
 - **Keycloak 26.8.4**, the identity provider: with Docker, or from its archive with a JDK 21 (see [Keycloak](#keycloak)).
-- **Docker**, with the `docker compose` command, to run Keycloak, the backend and the frontend in containers. It is not needed with the archive of Keycloak.
+- **Docker**, with the `docker compose` command, to run Vault, and Keycloak, the backend and the frontend in containers. Keycloak can also run from its archive, without Docker.
 
 ## Install and run
 
-Create `backend/.env` first (see the next section), then, from the root of the repository:
+Set up Vault and `backend/.env` first (see [Vault](#vault)), then, from the root of the repository:
 
 ```powershell
 pnpm install
@@ -40,7 +40,10 @@ copy backend\.env.example backend\.env
 | Variable | Required | Default | Effect |
 |---|---|---|---|
 | `HEDERA_ACCOUNT_ID` | yes | | The operator account. It pays the fees of what the backend sends. |
-| `HEDERA_PRIVATE_KEY` | yes | | The private key of the operator account. |
+| `HEDERA_PUBLIC_KEY` | yes | | The public key of the operator account, in base64. Not a secret. |
+| `VAULT_ROLE_ID` | yes | | With `VAULT_SECRET_ID`, the access of the backend to Vault. A secret. |
+| `VAULT_SECRET_ID` | yes | | See `VAULT_ROLE_ID`. A secret. |
+| `VAULT_ADDR` | no | `http://127.0.0.1:8200` | The address of Vault. `compose.yaml` sets it for the backend container. |
 | `CORS_ORIGIN` | no | `http://localhost:3001` | The one origin allowed to call the API from a browser. An empty value gives the default. |
 | `PORT` | no | `3000` | The port of the API. A value that is not an integer between 1 and 65535 stops the application at startup with `Invalid PORT "..."`. An empty value gives the default. |
 | `DATABASE_PATH` | no | `hedera-wallet.db` | The SQLite file. A relative path is relative to the folder the backend is started from (`backend/` with `pnpm run start`). An empty value gives the default. |
@@ -49,7 +52,7 @@ copy backend\.env.example backend\.env
 | `AUTH_AUDIENCE` | no | `hedera-wallet-api` | The audience that the tokens must carry. An empty value gives the default. |
 | `AUTH_JWKS_URL` | no | the issuer followed by `/protocol/openid-connect/certs` | Where the backend reads the public keys of Keycloak. `compose.yaml` sets it for the backend container. |
 
-If `HEDERA_ACCOUNT_ID` or `HEDERA_PRIVATE_KEY` is missing or empty, the application stops at startup with `Missing environment variable(s): ` followed by the names of the missing ones. `OPERATOR_ID` and `OPERATOR_KEY`, read before [ADR 0017](adr/0017-one-operator-account-and-one-shared-hedera-client.md), are no longer read: an older `.env` can keep them.
+If `HEDERA_ACCOUNT_ID`, `HEDERA_PUBLIC_KEY`, `VAULT_ROLE_ID` or `VAULT_SECRET_ID` is missing or empty, the application stops at startup with `Missing environment variable(s): ` followed by the names of the missing ones. `HEDERA_PRIVATE_KEY`, `OPERATOR_ID` and `OPERATOR_KEY` are no longer read ([ADR 0027](adr/0027-keycloak-and-vault-for-authentication-and-signing.md), [ADR 0017](adr/0017-one-operator-account-and-one-shared-hedera-client.md)).
 
 The frontend has two variables. A `NEXT_PUBLIC_` variable is readable by any visitor of the site: only these two public addresses go there, never a secret.
 
@@ -161,6 +164,62 @@ curl.exe -s -H "Authorization: Bearer $token" http://localhost:3000/tokens
 
 In Swagger, the button "Authorize" takes the token. `$token | Set-Clipboard` copies it without showing it. A token is short-lived, and it must not be pasted in a message or a file.
 
+## Vault
+
+Vault keeps the key of the operator account (Transit engine, Ed25519). The key is created inside Vault and is not exportable: the backend asks Vault for each signature ([ADR 0027](adr/0027-keycloak-and-vault-for-authentication-and-signing.md)). The service `vault` of `compose.yaml` runs it, with its data in the volume `vault-data`. It was set up with Docker only.
+
+The unseal key and the root token are secrets: keep them outside the repository, and never paste them in a message or in a file of the project.
+
+### First setup
+
+Once, from the root of the repository.
+
+1. In `backend/.env`, set `HEDERA_ACCOUNT_ID` and `HEDERA_PRIVATE_KEY` to a funded testnet account. It pays for the creation of the operator account.
+2. Run `pnpm install`, then start, initialize and unseal Vault. The unseal key and the root token are shown once.
+
+```powershell
+docker compose up -d vault
+docker compose exec vault vault operator init -key-shares=1 -key-threshold=1
+docker compose exec vault vault operator unseal
+```
+
+3. Create the key and the operator account. The number is the HBAR of the new account. The script asks for the root token.
+
+```powershell
+cd backend
+node --env-file=.env scripts/create-vault-operator.mjs 100
+cd ..
+```
+
+4. Give the backend its limited access and turn on the audit log. The script asks for the root token and prints `VAULT_ROLE_ID` and `VAULT_SECRET_ID`.
+
+```powershell
+docker compose exec vault sh /vault/setup-backend-access.sh
+```
+
+5. Edit `backend/.env`:
+   - replace the value of `HEDERA_ACCOUNT_ID` with the new account ID printed at step 3;
+   - add `HEDERA_PUBLIC_KEY`, printed at step 3;
+   - add `VAULT_ROLE_ID` and `VAULT_SECRET_ID`, printed at step 4;
+   - remove `HEDERA_PRIVATE_KEY`.
+
+Each step was run on its own, not in one go from an empty clone.
+
+### After each restart
+
+Vault is sealed after every restart of its container, and signs nothing until it is unsealed:
+
+```powershell
+docker compose up -d vault
+docker compose exec vault vault operator unseal
+```
+
+The backend starts even when Vault is sealed. A route that needs the signature of the operator then answers 503 with `Vault is sealed or unavailable`. Once Vault is unsealed, the route works again without a restart of the backend (observed, 2026-12-31).
+
+`docker compose down` keeps the volumes. `docker compose down -v` deletes them: the key is lost, the operator account can no longer sign, and the first setup has to be done again.
+
+The choices made for development, and what production would use instead, are in [ADR 0027](adr/0027-keycloak-and-vault-for-authentication-and-signing.md).
+
 ## The frontend
 
 The frontend is a Next.js application in `frontend/`, a member of the pnpm workspace ([ADR 0008](adr/0008-frontend-integration-in-the-repository.md), [ADR 0012](adr/0012-backend-and-frontend-in-sibling-folders.md)). It has four screens: `/accounts`, `/transfer`, `/tokens` and `/topics`.
@@ -185,13 +244,13 @@ docker compose up -d
 
 The first build took 1040.9 s with no cache (observed, 2026-12-16). The backend listens on http://localhost:3000 and the frontend on http://localhost:3001. Both ports are bound to `127.0.0.1`. `compose.yaml` sets `PORT`, `CORS_ORIGIN` and `DATABASE_PATH` for the backend container, and the frontend runs in production mode (`next start`), not in development mode.
 
-The database is in the named volume `wallet-data`. `docker compose down` stops and removes the containers and keeps the volume. `docker compose down -v` also deletes the volume, so the local database is lost.
+The database is in the named volume `wallet-data`. `docker compose down` stops and removes the containers and keeps the volumes. `docker compose down -v` also deletes them, so the local database and the key of Vault are lost.
 
 The frontend calls the API at the address given to the build argument `NEXT_PUBLIC_API_URL` (`http://localhost:3000` in `compose.yaml`). Changing it means building the frontend image again.
 
 The stack also starts Keycloak on http://localhost:8180 and needs the root `.env` of [Keycloak](#with-docker).
 
-`compose.yaml` is for a local demo on the testnet: Keycloak runs in development mode, everything goes over HTTP, and the private keys go in request bodies (item 7 of [backend-evolutions.md](backend-evolutions.md)). The choices are in [ADR 0026](adr/0026-docker-compose.md) and the observations in [verification.md](verification.md).
+`compose.yaml` is for a local demo on the testnet: Keycloak runs in development mode, everything goes over HTTP, Vault included, and the private keys go in request bodies (item 7 of [backend-evolutions.md](backend-evolutions.md)). The choices are in [ADR 0026](adr/0026-docker-compose.md) and the observations in [verification.md](verification.md).
 
 ## Run the backend in a container
 
@@ -202,9 +261,9 @@ docker build -f backend/Dockerfile -t hedera-wallet .
 docker run --rm --init -p 3000:3000 --env-file backend/.env hedera-wallet
 ```
 
-From the code and not tested: a container started this way looks for the keys of Keycloak on its own `localhost`, so it would answer 503 on every route but `GET /`. `AUTH_JWKS_URL` has to give an address of Keycloak that the container can reach.
+From the code and not tested: a container started this way looks for the keys of Keycloak on its own `localhost`, so it would answer 503 on every route but `GET /`. `AUTH_JWKS_URL` has to give an address of Keycloak that the container can reach. `VAULT_ADDR` has to give an address of Vault too.
 
-The image does not contain the credentials: `.dockerignore` excludes the `.env` files and the `.db` files, and the two operator variables are given at run time. Without them, the application stops at startup. The image is multi-stage, runs as the user `node` and exposes port 3000. The `--init` option is needed for Ctrl+C to stop the container ([ADR 0005](adr/0005-docker-image-for-the-backend.md), item 15 of [backend-evolutions.md](backend-evolutions.md)). The container needs access to the mirror node over HTTPS ([ADR 0024](adr/0024-decimals-of-the-tokens-from-the-mirror-node.md)).
+The image does not contain the credentials: `.dockerignore` excludes the `.env` files and the `.db` files, and the operator variables and the access to Vault are given at run time. Without them, the application stops at startup. The image is multi-stage, runs as the user `node` and exposes port 3000. The `--init` option is needed for Ctrl+C to stop the container ([ADR 0005](adr/0005-docker-image-for-the-backend.md), item 15 of [backend-evolutions.md](backend-evolutions.md)). The container needs access to the mirror node over HTTPS ([ADR 0024](adr/0024-decimals-of-the-tokens-from-the-mirror-node.md)).
 
 ## Layout of the repository
 
@@ -213,6 +272,7 @@ hedera-wallet-nestjs-nextjs/
 ├── backend/
 │   ├── src/            NestJS source: accounts/, tokens/, topics/, hedera/, auth/, config.ts, cors.ts, main.ts
 │   ├── test/           end-to-end tests
+│   ├── scripts/        the operator key in Vault: creation and check of the access
 │   ├── Dockerfile
 │   └── package.json    and the configuration files of the backend
 ├── frontend/
@@ -225,6 +285,7 @@ hedera-wallet-nestjs-nextjs/
 │   └── package.json    and the configuration files of the frontend
 ├── docs/               documentation, ADRs in docs/adr/
 ├── identity/           the realm of Keycloak and the script of the demo accounts
+├── vault/              the configuration, the policy and the setup script of Vault
 ├── .github/workflows/ci.yml
 ├── compose.yaml
 ├── CLAUDE.md
