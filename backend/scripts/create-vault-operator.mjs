@@ -88,5 +88,10 @@ signatures = 0;
 const info = await new AccountInfoQuery().setAccountId(newId).execute(client);
 console.log(`Paid query: ${info.balance}, signatures asked: ${signatures}`);
 
+console.log('Put these two lines in backend/.env, in place of the old operator,');
+console.log('and remove HEDERA_PRIVATE_KEY:');
+console.log(`HEDERA_ACCOUNT_ID=${newId}`);
+console.log(`HEDERA_PUBLIC_KEY=${raw.toString('base64')}`);
+
 client.close();
 oldClient.close();
