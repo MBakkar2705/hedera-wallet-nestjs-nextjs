@@ -13,7 +13,7 @@ This project is built with the assistance of Claude (Anthropic), under my superv
 - **Sign-in with Keycloak**: the web interface signs the user in (authorization code with PKCE), and every route of the API but `GET /` asks for a token with the role `reader` or `writer`. A reader does not see the forms that create or send.
 - **11 routes**: create an account and read its balance, its tokens and its key, send HBAR, create a token, associate an account with it and send it, create a topic, send a message to it and list the messages that the backend stores. The routes are in [docs/api.md](docs/api.md) and in Swagger (`/api`).
 - **4 screens** in the web interface: accounts, transfer, tokens and topics. The private key of the account that signs is typed in the page and kept in memory only.
-- **Operator key in Vault**: the backend does not hold the private key of the operator account. It asks Vault for each signature.
+- **Operator key in Vault**: the backend does not hold the private key of the operator account. It asks Vault for each signature. The tokens it holds are sent from the web interface without typing any key.
 - **A local SQLite database** with 6 tables, where the backend keeps what it creates ([docs/data-model.md](docs/data-model.md)).
 
 Below, the Accounts page of the web interface.
@@ -52,12 +52,12 @@ Tried on Windows 11 with PowerShell. The CI runs the checks on Linux, but it doe
 
 ## What is shown
 
-Figures observed on 2026-12-31 (the backend) and on 2026-12-28 (the frontend). The commands and the details are in [docs/testing.md](docs/testing.md) and [docs/ci.md](docs/ci.md).
+Figures observed on 2027-01-01. The commands and the details are in [docs/testing.md](docs/testing.md) and [docs/ci.md](docs/ci.md).
 
-- **119 unit tests** in 13 suites, all passed. They run without network, credentials or database file.
+- **126 unit tests** in 14 suites, all passed. They run without network, credentials or database file.
 - **63 end-to-end tests**, all passed, on a temporary database, without Keycloak.
-- **Coverage of the unit tests**: 99.75 % of statements, 96.55 % of branches, 98.03 % of functions and 99.73 % of lines. No minimum is required.
-- **408 frontend tests** in 27 suites, all passed. Coverage of the files of the report: 93.29 % of statements, 96.63 % of branches, 96.62 % of functions and 93.29 % of lines. Three files have no test.
+- **Coverage of the unit tests**: 99.75 % of statements, 96.77 % of branches, 98.07 % of functions and 99.73 % of lines. No minimum is required.
+- **414 frontend tests** in 27 suites, all passed. Coverage of the files of the report: 93.54 % of statements, 96.78 % of branches, 96.84 % of functions and 93.54 % of lines. Three files have no test.
 - **Lint, format check and build** of the backend and the frontend: all ended with exit code 0.
 - **CI**: one workflow with three jobs (the tests, the build of the two Docker images, and the start of the stack with a check that the services answer and that a protected route refuses a call without a token), on every push and every pull request. The state of `main` is the badge at the top. The runs observed are in [docs/ci.md](docs/ci.md).
 

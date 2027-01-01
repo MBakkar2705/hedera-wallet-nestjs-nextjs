@@ -92,9 +92,28 @@ Two things were seen on this machine on 2026-12-25 and their causes are not know
 - One run of the end-to-end tests failed on 3 of its 23 tests of that time (timeouts of 5 s, `SQLITE_BUSY`, `EBUSY`; 92 s for the suite) while Docker Desktop was open. After Docker Desktop was closed, the 23 tests passed in 33 s. That Docker Desktop was the cause is not established.
 - Two runs of `pnpm test` ended with the warning of Jest that a worker process did not exit gracefully (item 12 of [backend-evolutions.md](backend-evolutions.md)).
 
+### Results on 2027-01-01
+
+Run after the changes of part 12f, on a Windows 11 machine with PowerShell.
+
+| Command | Result |
+|---|---|
+| `pnpm test:cov` | 14 suites, 126 tests, all passed |
+| `pnpm --filter backend test:e2e` | 2 suites, 63 tests, all passed |
+| `pnpm --filter backend lint` | no problem reported |
+| `pnpm --filter backend format:check` | all files use the Prettier style |
+| `pnpm build` | no error |
+| `pnpm --filter frontend test` | 27 suites, 414 tests, all passed |
+| `pnpm --filter frontend test:cov` | 27 suites, 414 tests, all passed |
+| `pnpm --filter frontend lint` | no problem reported |
+| `pnpm --filter frontend format:check` | all files use the Prettier style |
+| `pnpm --filter frontend build` | no error |
+
+One run of the end-to-end tests ended with the warning of Jest that a worker process did not exit gracefully. A run with `--detectOpenHandles` showed no warning and reported no open handle. The cause is not known.
+
 ## Backend unit tests
 
-- The tests are the `*.spec.ts` files next to the code, in `backend/src/`. There is one file for each of these: the three services, the app controller, the configuration, the Hedera client, the exception filter, the mirror node client, the private key reader, the token amounts, the maximum values of the DTOs (`request-limits.spec.ts`) and the check of the access tokens (`auth/token-verifier.spec.ts`, 13 tests with keys that the tests generate).
+- The tests are the `*.spec.ts` files next to the code, in `backend/src/`. There is one file for each of these: the three services, the app controller, the configuration, the Hedera client, the exception filter, the mirror node client, the private key reader, the token amounts, the maximum values of the DTOs (`request-limits.spec.ts`) and the check of the access tokens (`auth/token-verifier.spec.ts`, 13 tests with keys that the tests generate). Since part 12f there is also one for the signature by Vault (`hedera/vault-signer.spec.ts`) and one for the sender of a token transfer (`tokens/dto/transfer-token.dto.spec.ts`).
 - They replace the Hedera SDK and the repositories with mocks, and the mirror node with a fake `fetch`. They run without network, credentials or database file.
 - `pnpm test` prints a warning of the Hedera SDK, raised in `read-private-key.spec.ts`: "Consider using fromStringECDSA() or fromStringED25519()…". The tests pass (observed on 2026-12-14 and on 2026-12-24).
 - A passing unit test says nothing about the real network. The routes were run by hand on the testnet: see [api.md](api.md).
@@ -123,25 +142,26 @@ There are two files in `backend/test/`: `app.e2e-spec.ts` with 23 tests and `acc
 
 `pnpm test:cov` writes the report in `backend/coverage/`. Open `backend/coverage/lcov-report/index.html` in a browser. The folder is ignored by Git. No minimum is required: `backend/jest.config.js` has no coverage threshold.
 
-Totals on 2026-12-26:
+Totals on 2027-01-01:
 
 | Statements | Branches | Functions | Lines |
 |---|---|---|---|
-| 99.72 % | 97.02 % | 97.77 % | 99.69 % |
+| 99.75 % | 96.77 % | 98.07 % | 99.73 % |
 
-Three files are below 100 %:
+Four files are below 100 %:
 
 | File | Statements | Branches | Functions | Lines | Not covered |
 |---|---|---|---|---|---|
 | `accounts/entities/account.entity.ts` | 90 % | 100 % | 0 % | 87.5 % | Line 17. |
 | `auth/access.ts` | 100 % | 50 % | 100 % | 100 % | Line 29: the unit tests load only the public rule. The end-to-end tests run both. |
 | `hedera/mirror-node.ts` | 100 % | 91.66 % | 100 % | 100 % | Branches on lines 33 and 64. |
+| `hedera/vault-signer.ts` | 100 % | 90.9 % | 100 % | 100 % | Branch on line 19. |
 
 The table of the report lists only the files that the unit tests load. The controllers of accounts, tokens and topics, the modules, `auth/auth.guard.ts`, `main.ts`, `cors.ts`, `powered-by.ts`, `rate-limit.ts` and some DTOs are not in it, so the totals do not measure them.
 
 ## Frontend tests
 
-The specs are the `*.spec.ts` and `*.spec.tsx` files next to the code, in `frontend/`. There are 27 suites and 408 tests, all passed on 2026-12-28 (`pnpm --filter frontend test`).
+The specs are the `*.spec.ts` and `*.spec.tsx` files next to the code, in `frontend/`. There are 27 suites and 414 tests, all passed on 2027-01-01 (`pnpm --filter frontend test`).
 
 | What | Spec files | Tests |
 |---|---|---|
@@ -153,7 +173,7 @@ The specs are the `*.spec.ts` and `*.spec.tsx` files next to the code, in `front
 | The shared components of `components/` and `components/ui/` | 6 | 31 |
 | The sign-in and the roles: provider, settings of the library, reading of the role, header buttons, pages that ask to sign in, forms kept for writers, page of the return from Keycloak | 7 | 48 |
 | The Content Security Policy of `proxy.ts` | 1 | 16 |
-| The four pages: accounts 50, tokens 78, topics 37, transfer 27 | 4 | 192 |
+| The four pages: accounts 50, tokens 84, topics 37, transfer 27 | 4 | 198 |
 
 - Each spec tests one layer. The specs of `lib/` replace `fetch`. The specs of the pages replace the functions of `lib/` with mocks and keep the real patterns of the IDs. The components are rendered as they are. The specs of the sign-in replace the object of `oidc-client-ts`, so they run without Keycloak. The check of the private key is replaced in the page specs and tested on its own, with the real SDK ([ADR 0025](adr/0025-jest-and-react-testing-library-for-the-frontend-tests.md)).
 - The tests run in jsdom, except `lib/account-key.spec.ts` and `proxy.spec.ts`, which run in Node (`/** @jest-environment node */`). They run without the backend, the network or a key.
@@ -166,11 +186,11 @@ The specs are the `*.spec.ts` and `*.spec.tsx` files next to the code, in `front
 
 `pnpm --filter frontend test:cov` writes the report in `frontend/coverage/`. The folder is ignored by Git and by the lint of the frontend. No minimum is required: `frontend/jest.config.mjs` has no coverage threshold.
 
-Totals on 2026-12-28:
+Totals on 2027-01-01:
 
 | Statements | Branches | Functions | Lines |
 |---|---|---|---|
-| 93.29 % | 96.63 % | 96.62 % | 93.29 % |
+| 93.54 % | 96.78 % | 96.84 % | 93.54 % |
 
 Six files are below 100 %:
 
@@ -179,7 +199,7 @@ Six files are below 100 %:
 | `app/page.tsx` | 0 % | 0 % | 0 % | 0 % | Lines 1 to 75. |
 | `components/AppHeader.tsx` | 0 % | 0 % | 0 % | 0 % | Lines 1 to 64. |
 | `components/BrandMark.tsx` | 0 % | 0 % | 0 % | 0 % | Lines 1 to 25. |
-| `app/tokens/page.tsx` | 100 % | 95.5 % | 100 % | 100 % | Branches on lines 77, 81, 183 and 212. |
+| `app/tokens/page.tsx` | 100 % | 96.19 % | 100 % | 100 % | Branches on lines 120, 124, 227 and 256. |
 | `app/transfer/page.tsx` | 100 % | 94.44 % | 100 % | 100 % | Branch on line 27. |
 | `lib/auth.tsx` | 98.14 % | 80 % | 100 % | 98.14 % | Lines 105 and 106. |
 
