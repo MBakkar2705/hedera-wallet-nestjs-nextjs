@@ -32,9 +32,10 @@ export interface AssociateTokenResult {
 }
 
 // POST /tokens/transfer (TransferTokenDto and transferToken in the backend).
+// The sender and its key are both left out to send from the operator.
 export interface TransferTokenRequest {
-  fromAccountId: string;
-  fromPrivateKey: string;
+  fromAccountId?: string;
+  fromPrivateKey?: string;
   toAccountId: string;
   tokenId: string;
   amount: number;

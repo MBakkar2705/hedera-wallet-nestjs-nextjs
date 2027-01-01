@@ -5,6 +5,7 @@
 - Note (2026-12-24): part 12c is written. It sets the upper bounds and a limit of requests per minute with `@nestjs/throttler` (both in [api.md](../api.md#limits)), and does not change the decision. The sentences of this ADR on the missing upper bounds describe the code of 2026-12-18. Swagger is still served on `/api`; this is to be looked at in part 12d.
 - Note (2026-12-26): part 12d is written, with Keycloak 26.8.4 and `jose` 6.3.1. The library loads in the backend compiled to CommonJS with Node.js 22.12 or later, which closes one point of "Not proven". Parts 12d and 12e reach `main` together, through the branch `feature/authentication`, so that `main` never holds a backend that the frontend cannot sign in to. The order of the parts does not change. Swagger stays served on `/api`, with a button "Authorize". The trials by hand use the client `hedera-wallet-trial`, which gives a token for a name and a password.
 - Note (2026-12-28): part 12e is written. The frontend signs in with the authorization code flow and PKCE, through `oidc-client-ts` 3.5.0 and a public client `hedera-wallet-frontend`. The token is kept in the memory of the page only, so a reload asks to sign in again. The address of the realm is a second `NEXT_PUBLIC_` variable, `NEXT_PUBLIC_AUTH_AUTHORITY`: it is public, not a secret. The frontend reads the roles of the token without checking its signature, only to hide the forms that a reader cannot use: the refusal is made by the backend.
+- Note (2026-12-31): part 12f is written, with Vault 2.2.3 (file storage, HTTP, one unseal share, AppRole, a file audit device). The key `hedera-operator` is an Ed25519 key that is not exportable. The backend reads the public key from `HEDERA_PUBLIC_KEY`, logs in with `VAULT_ROLE_ID` and `VAULT_SECRET_ID` at the first signature, so it starts even when Vault is sealed, and answers 503 when Vault does not sign. Three points of "Not proven" are closed: on the testnet, the nodes accept the signatures of Vault (2026-12-30 and 2026-12-31); a paid query is signed by the same external signer (2026-12-30); and the policy needs `update` on the signing path (2026-12-30).
 
 ## Context
 
@@ -48,6 +49,24 @@
 - The e2e test lists the exact tables, so the owner of lot 12g changes it.
 - Keycloak and Vault publish security fixes often, so lot 12b comes first.
 - Item 7 is closed step by step and stays open until lot 12g.
+
+## Part 12f: choices made for development
+
+These choices suit a local demo on the testnet. Production would do otherwise.
+
+| Here | In production |
+|---|---|
+| Vault on the same machine, over HTTP | A server of its own, over TLS, reached by the backend only |
+| One server, file storage | Several servers with integrated storage, and backups |
+| One unseal share | Several holders, or auto-unseal with a cloud KMS or an HSM |
+| The root token is used for the setup and kept | Revoked after the setup; named administrator accounts |
+| A `secret_id` without expiry, in `backend/.env` | A short life, delivered at deployment |
+| One audit file on the server | Two audit devices, shipped elsewhere |
+| The web interface of Vault is on | Off, or open to administrators only |
+| The message of Vault goes to the client | A general message to the client, the detail in the logs |
+| Vault signs the bytes it receives | A signing service that checks each transaction first |
+
+Whoever holds `VAULT_ROLE_ID` and `VAULT_SECRET_ID` and can reach an unsealed Vault can have any transaction of the operator signed. The key itself stays in Vault with the current settings; an administrator of Vault can change them.
 
 ## Verification
 

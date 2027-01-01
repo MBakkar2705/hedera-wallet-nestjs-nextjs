@@ -99,10 +99,9 @@ jobs:
       - name: Create a throwaway backend/.env
         working-directory: backend
         run: |
-          KEY=$(node -e "const { PrivateKey } = require('@hashgraph/sdk'); process.stdout.write(PrivateKey.generateED25519().toStringDer())")
-          test -n "$KEY"
-          echo "::add-mask::$KEY"
-          printf 'HEDERA_ACCOUNT_ID=0.0.1\nHEDERA_PRIVATE_KEY=%s\n' "$KEY" > .env
+          PUBLIC_KEY=$(node -e "const { PrivateKey } = require('@hashgraph/sdk'); process.stdout.write(Buffer.from(PrivateKey.generateED25519().publicKey.toBytesRaw()).toString('base64'))")
+          test -n "$PUBLIC_KEY"
+          printf 'HEDERA_ACCOUNT_ID=0.0.1\nHEDERA_PUBLIC_KEY=%s\nVAULT_ROLE_ID=ci-role-id\nVAULT_SECRET_ID=ci-secret-id\n' "$PUBLIC_KEY" > .env
 
       - name: Create a throwaway .env for Keycloak
         run: |

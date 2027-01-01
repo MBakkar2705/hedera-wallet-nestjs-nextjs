@@ -4,7 +4,7 @@ The backend is a REST API on the Hedera testnet. It listens on `http://localhost
 
 Since part 12d, every route but `GET /` asks for a token of Keycloak and a role (see [Sign-in and roles](#sign-in-and-roles)).
 
-Testnet only. The operator account pays the fees of the transactions the backend sends.
+Testnet only. The operator account pays the fees of the transactions the backend sends. Since part 12f its key is in Vault, which signs for it.
 
 ## How to read this page
 
@@ -67,6 +67,7 @@ An error has this shape. `message` is a text, or an array of texts when several 
 | 401 | The token is not valid: wrong signature, issuer, audience or algorithm, or expired. | `The token is not valid.` |
 | 403 | The account does not have the role that the route asks for. | `Your account is not allowed to do this.` |
 | 503 | The keys of Keycloak cannot be read. | `The sign-in service cannot be reached.` |
+| 503 | Vault does not sign for the operator. | `Vault is sealed or unavailable` (observed). From the code: `Vault cannot be reached`, `Vault refused the login` or `Vault refused to sign (status <n>)`. |
 | 404 | Hedera does not know the account. | `Hedera does not know this account (INVALID_ACCOUNT_ID)` |
 | 429 | Too many requests on the route in one minute (see [Limits](#limits)). | `Too many requests. Wait a minute and try again.` This body has no `error` field. |
 | 500 | Any other error. | From the code: `Internal server error`. Not observed. |
@@ -243,12 +244,12 @@ Response 201:
 
 ### `POST /tokens/transfer`
 
-Sends tokens. The sender signs with `fromPrivateKey`. The receiver must be associated with the token.
+Sends tokens. The sender is an account, which signs with `fromPrivateKey`, or the operator account, for which Vault signs. The receiver must be associated with the token.
 
 | Field | Type | Rule |
 |---|---|---|
-| `fromAccountId` | string | The sender. |
-| `fromPrivateKey` | string | The private key of the sender. |
+| `fromAccountId` | string | The sender. Leave it out, with `fromPrivateKey`, to send from the operator account. |
+| `fromPrivateKey` | string | The private key of the sender. Given or left out with `fromAccountId`: one alone is refused (400). |
 | `toAccountId` | string | The receiver. |
 | `tokenId` | string | The token. |
 | `amount` | integer | From 1 to 1000000000. |
@@ -257,13 +258,21 @@ Sends tokens. The sender signs with `fromPrivateKey`. The receiver must be assoc
 '{"fromAccountId":"<sender>","fromPrivateKey":"<private key>","toAccountId":"0.0.11866970","tokenId":"0.0.11866974","amount":10}' | curl.exe -s -X POST http://localhost:3000/tokens/transfer -H "Content-Type: application/json" --data-binary "@-"
 ```
 
-Response 201. In the run, the sender was the operator account, which holds the tokens created through the API.
+Response 201. In this run, made before part 12f, the sender was the operator account, with its key in `fromPrivateKey`.
 
 ```json
 {"status":"SUCCESS","transactionId":"0.0.6106565@1797240537.187515349","from":"0.0.6106565","to":"0.0.11866970","tokenId":"0.0.11866974","amount":10}
 ```
 
 From the code, `amount` is sent to Hedera as it is, so it is in the smallest unit of the token.
+
+Without a sender, the tokens come from the operator account, which holds the tokens created through the API, and `from` in the response is that account:
+
+```powershell
+'{"toAccountId":"<receiver>","tokenId":"<token>","amount":1}' | curl.exe -s -X POST http://localhost:3000/tokens/transfer -H "Content-Type: application/json" --data-binary "@-"
+```
+
+A request without a sender was sent from the frontend and accepted (observed, 2027-01-01). This command was not run.
 
 ## Topics
 

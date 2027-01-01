@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { AccountId, TransferTransaction } from '@hashgraph/sdk';
 import { TokensService } from './tokens.service';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { TokenEntity } from './entities/token.entity';
@@ -340,6 +341,65 @@ describe('TokensService – full stable test', () => {
     } finally {
       spy.mockRestore();
     }
+  });
+
+  it('should send from the operator when no sender is given', async () => {
+    const result = await service.transferToken({
+      toAccountId: '0.0.5002',
+      tokenId: '0.0.9999',
+      amount: 42,
+    });
+
+    expect(result.from).toBe('0.0.operator');
+    expect(mockTransferRepo.save).toHaveBeenLastCalledWith(
+      expect.objectContaining({ fromAccountId: '0.0.operator' }),
+    );
+  });
+
+  it('should debit the operator without reading a private key', async () => {
+    // The mock returns its text once, to see which account is debited.
+    jest
+      .spyOn(AccountId, 'fromString')
+      .mockImplementationOnce((id) => id as unknown as AccountId);
+    const spy = jest.spyOn(readPrivateKeyModule, 'readPrivateKey');
+
+    try {
+      await service.transferToken({
+        toAccountId: '0.0.5002',
+        tokenId: '0.0.9999',
+        amount: 42,
+      });
+
+      const { results } = jest.mocked(TransferTransaction).mock;
+      const transaction = results[results.length - 1].value as unknown as {
+        addTokenTransfer: jest.Mock;
+        sign: jest.Mock;
+      };
+
+      expect(transaction.addTokenTransfer).toHaveBeenCalledWith(
+        'mocked-token-id',
+        '0.0.operator',
+        -42,
+      );
+      // The client already signs with the operator when it executes.
+      expect(transaction.sign).not.toHaveBeenCalled();
+      expect(spy).not.toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('should not send from the operator when there is none', async () => {
+    const empty = {} as never;
+    const withoutOperator = new TokensService(empty, empty, empty, empty);
+
+    await expect(
+      withoutOperator.transferToken({
+        toAccountId: '0.0.5002',
+        tokenId: '0.0.9999',
+        amount: 42,
+      }),
+    ).rejects.toThrow('Operator credentials not properly initialized');
   });
 
   it('should throw if token transfer status is not SUCCESS', async () => {

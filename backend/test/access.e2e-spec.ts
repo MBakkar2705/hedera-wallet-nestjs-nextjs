@@ -54,8 +54,14 @@ describe('Access to the routes (e2e)', () => {
 
   beforeAll(async () => {
     // Throwaway credentials and database, as in app.e2e-spec.ts.
+    const { publicKey } = PrivateKey.generateED25519();
     process.env.HEDERA_ACCOUNT_ID = '0.0.1';
-    process.env.HEDERA_PRIVATE_KEY = PrivateKey.generateED25519().toStringDer();
+    process.env.HEDERA_PUBLIC_KEY = Buffer.from(
+      publicKey.toBytesRaw(),
+    ).toString('base64');
+    // Vault is only called at the first signature, and these tests sign nothing.
+    process.env.VAULT_ROLE_ID = 'test-role-id';
+    process.env.VAULT_SECRET_ID = 'test-secret-id';
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hedera-wallet-access-'));
     process.env.DATABASE_PATH = path.join(tempDir, 'test.db');
     tokens = await createTestTokens();

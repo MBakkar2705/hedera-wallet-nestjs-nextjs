@@ -25,6 +25,8 @@ services:
       DATABASE_PATH: /data/hedera-wallet.db
       # Inside Docker, Keycloak is reached by its service name.
       AUTH_JWKS_URL: http://keycloak:8080/realms/hedera-wallet/protocol/openid-connect/certs
+      # Inside Docker, Vault is reached by its service name.
+      VAULT_ADDR: http://vault:8200
     volumes:
       - wallet-data:/data
     ports:
@@ -82,5 +84,25 @@ services:
     entrypoint: ["/bin/bash", "/opt/keycloak-init.sh"]
     restart: "no"
 
+  # Keeps the operator key. Starts sealed: see the unseal steps.
+  vault:
+    image: hashicorp/vault:2.2.3@sha256:df86384e9c87a4b5fdabfd7440a2f00ca5689cbc78742278d53900dec781bf0f
+    command: ["server"]
+    environment:
+      # For the vault command run inside this container.
+      VAULT_ADDR: http://127.0.0.1:8200
+    cap_add:
+      - IPC_LOCK
+    ports:
+      - "127.0.0.1:8200:8200"
+    volumes:
+      - ./vault/vault.hcl:/vault/config/vault.hcl:ro
+      - vault-data:/vault/file
+      - ./vault/backend-policy.hcl:/vault/backend-policy.hcl:ro
+      - ./vault/setup-backend-access.sh:/vault/setup-backend-access.sh:ro
+      - vault-logs:/vault/logs
+
 volumes:
   wallet-data:
+  vault-data:
+  vault-logs:

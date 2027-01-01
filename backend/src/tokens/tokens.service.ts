@@ -120,7 +120,14 @@ export class TokensService {
   }
 
   async transferToken(dto: TransferTokenDto) {
-    const { fromAccountId, fromPrivateKey, toAccountId, tokenId, amount } = dto;
+    const { fromPrivateKey, toAccountId, tokenId, amount } = dto;
+
+    // Without a sender, the operator sends: its key stays in Vault.
+    const fromAccountId =
+      dto.fromAccountId ?? this.client.operatorAccountId?.toString();
+    if (fromAccountId === undefined) {
+      throw new Error('Operator credentials not properly initialized');
+    }
 
     const transaction = new TransferTransaction()
       .addTokenTransfer(
@@ -134,14 +141,18 @@ export class TokensService {
         amount,
       );
 
-    const key = await readPrivateKey(
-      this.client,
-      fromAccountId,
-      fromPrivateKey,
-    );
-    const signedTx = await transaction.freezeWith(this.client).sign(key);
+    // execute() signs with the operator. Another sender also signs with its
+    // own key.
+    if (fromPrivateKey !== undefined) {
+      const key = await readPrivateKey(
+        this.client,
+        fromAccountId,
+        fromPrivateKey,
+      );
+      await transaction.freezeWith(this.client).sign(key);
+    }
 
-    const txResponse = await signedTx.execute(this.client);
+    const txResponse = await transaction.execute(this.client);
     const receipt = await txResponse.getReceipt(this.client);
 
     if (receipt.status.toString() !== 'SUCCESS') {
