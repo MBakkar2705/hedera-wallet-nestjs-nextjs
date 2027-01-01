@@ -389,6 +389,19 @@ describe('TokensService – full stable test', () => {
     }
   });
 
+  it('should not send from the operator when there is none', async () => {
+    const empty = {} as never;
+    const withoutOperator = new TokensService(empty, empty, empty, empty);
+
+    await expect(
+      withoutOperator.transferToken({
+        toAccountId: '0.0.5002',
+        tokenId: '0.0.9999',
+        amount: 42,
+      }),
+    ).rejects.toThrow('Operator credentials not properly initialized');
+  });
+
   it('should throw if token transfer status is not SUCCESS', async () => {
     jest
       .mocked(require('@hashgraph/sdk').TransferTransaction)
