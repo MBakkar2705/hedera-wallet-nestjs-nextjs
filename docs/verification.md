@@ -257,6 +257,21 @@ The check was made on 2026-12-29, on the same machine, with Keycloak in Docker, 
 |---|---|---|---|
 | 12.72 | The lock of an account after wrong passwords | The realm file with `bruteForceProtected` and a `failureFactor` of 5; `docker compose up -d keycloak keycloak-init`; five wrong passwords for `reader-demo`, then the right one, then the right one again about two minutes later | Observed (outputs of the terminal, screenshots and report of the author). The realm was imported and `keycloak-init` exited with code 0. The right password, typed just after the five failures, was refused with `Invalid username or password.`; about two minutes later it was accepted. The settings were not read in the console of Keycloak |
 
+### Part 12f. The operator key in Vault
+
+The checks were made from 2026-12-30 to 2027-01-01, on the same machine, with Vault 2.2.3 in Docker, on the Hedera testnet.
+
+| Id | What | Where and how | Result |
+|---|---|---|---|
+| 12.73 | The key and the operator account | Vault initialized with one unseal key and unsealed, then `create-vault-operator.mjs` with 100 HBAR | Observed. The account was created. With signatures of Vault, Hedera accepted a transfer (`SUCCESS`, 7 signatures asked) and a paid query (9 signatures asked) |
+| 12.74 | The limits of the access of the backend | `check-vault-access.mjs` | Observed. Read and sign: 200. Export, change of settings, list of the engines: 403. Rotation and another key: denied. In the first run, `sys/capabilities` answered 500; the next run passed. Cause unknown |
+| 12.75 | The audit log | Turned on by `setup-backend-access.sh` | Observed: 40 lines in the file. Their content was not read |
+| 12.76 | The automated checks | Backend: unit and end-to-end tests, lint, format check. Frontend: tests, lint, format check, build | Observed. 125 unit tests, 63 end-to-end tests and 414 frontend tests passed. Jest sometimes warns that a worker process failed to exit gracefully. Cause unknown; no open handle was reported with `--detectOpenHandles` |
+| 12.77 | The backend on the machine | Creation of an account with 10 HBAR, then its look-up | Observed. Both worked. The mirror node shows that the operator paid for the creation |
+| 12.78 | Vault sealed | `docker compose restart vault`, a look-up, the unseal, the same look-up | Observed. The page showed `Vault is sealed or unavailable`. After the unseal, the look-up worked without a restart of the backend |
+| 12.79 | The Compose stack | `docker compose up -d --build`, then a look-up, a topic with a message, and a token | Observed. All worked, with the backend reaching Vault at `vault:8200` |
+| 12.80 | Tokens and HBAR | Association of an account; tokens sent from the operator, then from that account; 1 HBAR sent from that account | Observed. All four gave `SUCCESS`. No key of the operator was typed. The operator paid the three transfers |
+
 ## Not tested
 
 - The quick start on a machine that has never built the project, with the download of the packages and of the images, and the quick start without Docker.
@@ -289,3 +304,6 @@ The check was made on 2026-12-29, on the same machine, with Keycloak in Docker, 
 - Which client address the backend sees behind Docker or a proxy, so whether two clients share one count.
 - The lint, the format check and the Jest tests of the frontend after the change of the lockfile of part 12c (12.29): no file of the frontend changed and its image builds (12.30).
 - The run of the CI for part 12c.
+- The first setup of Vault in one go from an empty clone, and the lines for `backend/.env` that the creation script prints (syntax checked only).
+- The revocation of a `secret_id`, and the content of the audit log of Vault.
+- The CI with the changes of part 12f.
