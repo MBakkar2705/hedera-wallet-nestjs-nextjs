@@ -153,6 +153,7 @@ const createPanel = () => within(getPanel("Create a token"));
 const listPanel = () => within(getPanel("Tokens created here"));
 const associatePanel = () => within(getPanel("Associate the active account"));
 const transferPanel = () => within(getPanel("Transfer tokens"));
+const operatorPanel = () => within(getPanel("Send the operator's tokens"));
 
 // The supply keeps its default value of 1000 when none is given.
 async function create(
@@ -190,6 +191,19 @@ async function transfer(
   await user.click(panel.getByRole("button", { name: "Send" }));
 }
 
+async function sendFromOperator(
+  user: User,
+  recipient: string,
+  tokenId: string,
+  units: string,
+) {
+  const panel = operatorPanel();
+  await fill(user, panel.getByLabelText("Recipient account ID"), recipient);
+  await fill(user, panel.getByLabelText("Token ID"), tokenId);
+  await fill(user, panel.getByLabelText(/^Amount/), units);
+  await user.click(panel.getByRole("button", { name: "Send" }));
+}
+
 beforeEach(() => {
   listTokensMock.mockResolvedValue(pageOf([TOKEN_A, TOKEN_B], 1, 2));
   getAccountMock.mockResolvedValue(INFO);
@@ -208,7 +222,7 @@ const READ_ONLY =
 beforeEach(() => jest.mocked(useAuth).mockReturnValue(signedInAs(true)));
 
 describe("TokensPage", () => {
-  it("shows the title and the four panels", async () => {
+  it("shows the title and the five panels", async () => {
     await renderPage();
 
     expect(
@@ -218,6 +232,7 @@ describe("TokensPage", () => {
     expect(getPanel("Tokens created here")).toBeInTheDocument();
     expect(getPanel("Associate the active account")).toBeInTheDocument();
     expect(getPanel("Transfer tokens")).toBeInTheDocument();
+    expect(getPanel("Send the operator's tokens")).toBeInTheDocument();
   });
 
   describe("the tokens created here", () => {
@@ -418,7 +433,7 @@ describe("TokensPage", () => {
       ).toBeInTheDocument();
     });
 
-    it("fills the token ID of the two other forms", async () => {
+    it("fills the token ID of the three other forms", async () => {
       createTokenMock.mockResolvedValue(CREATED);
       const user = userEvent.setup();
       await renderPage(TEST_ACCOUNT);
@@ -430,6 +445,8 @@ describe("TokensPage", () => {
       const transferField = transferPanel().getByLabelText("Token ID");
       expect(associateField).toHaveValue("0.0.2000");
       expect(transferField).toHaveValue("0.0.2000");
+      const operatorField = operatorPanel().getByLabelText("Token ID");
+      expect(operatorField).toHaveValue("0.0.2000");
     });
 
     it("loads the list again and shows its first page", async () => {
@@ -785,6 +802,56 @@ describe("TokensPage", () => {
     });
   });
 
+  describe("send the operator's tokens", () => {
+    it("sends no sender and no key, without an active account", async () => {
+      transferTokenMock.mockResolvedValue(TRANSFERRED);
+      const user = userEvent.setup();
+      await renderPage();
+
+      await sendFromOperator(user, " 0.0.7 ", " 0.0.3000 ", "150");
+
+      expect(transferTokenMock).toHaveBeenCalledWith({
+        toAccountId: "0.0.7",
+        tokenId: "0.0.3000",
+        amount: 150,
+      });
+      expect(
+        await operatorPanel().findByText("Status: SUCCESS"),
+      ).toBeInTheDocument();
+    });
+
+    it.each([
+      ["abc", "0.0.3000", "1", RECIPIENT_ERROR],
+      ["0.0.7", "abc", "1", TOKEN_ERROR],
+      ["0.0.7", "0.0.3000", "1.5", UNITS_ERROR],
+    ])("refuses %j, %j and %j", async (recipient, tokenId, units, error) => {
+      const user = userEvent.setup();
+      await renderPage();
+
+      await sendFromOperator(user, recipient, tokenId, units);
+
+      expect(operatorPanel().getByRole("alert")).toHaveTextContent(error);
+      expect(transferTokenMock).not.toHaveBeenCalled();
+    });
+
+    it("shows the error of the backend and no result", async () => {
+      transferTokenMock.mockRejectedValue(
+        new ApiError(400, "Token not associated."),
+      );
+      const user = userEvent.setup();
+      await renderPage();
+
+      await sendFromOperator(user, "0.0.7", "0.0.3000", "1");
+
+      expect(await operatorPanel().findByRole("alert")).toHaveTextContent(
+        "Token not associated.",
+      );
+      expect(
+        operatorPanel().queryByText("Status: SUCCESS"),
+      ).not.toBeInTheDocument();
+    });
+  });
+
   describe("the hint under the amount of the transfer", () => {
     async function typeToken(user: User, tokenId: string) {
       await fill(user, transferPanel().getByLabelText("Token ID"), tokenId);
@@ -878,6 +945,7 @@ describe("TokensPage", () => {
       "Create a token",
       "Associate the active account",
       "Transfer tokens",
+      "Send the operator's tokens",
     ])("shows a message instead of the form: %s", async (title) => {
       await renderPage();
 

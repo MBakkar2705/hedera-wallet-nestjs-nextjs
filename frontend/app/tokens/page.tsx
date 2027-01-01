@@ -31,6 +31,39 @@ import { WriterOnly } from "@/components/WriterOnly";
 // The backend accepts 1 to 100 tokens per page.
 const TOKENS_PER_PAGE = 10;
 
+// The checks of the two forms that send tokens. Returns the error to show.
+function checkTransfer(
+  toAccountId: string,
+  tokenId: string,
+  amountText: string,
+): string | null {
+  if (!ACCOUNT_ID_PATTERN.test(toAccountId)) {
+    return "Enter a recipient account ID like 0.0.123456.";
+  }
+  if (!TOKEN_ID_PATTERN.test(tokenId)) {
+    return "Enter a token ID like 0.0.123456.";
+  }
+  // The backend requires an integer of at least 1.
+  const amount = Number(amountText);
+  if (amountText.trim() === "" || !Number.isInteger(amount) || amount < 1) {
+    return "Enter a whole amount, at least 1.";
+  }
+  return null;
+}
+
+function TransferResult({ result }: { result: TransferTokenResult }) {
+  return (
+    <Callout tone="success">
+      <p>Status: {result.status}</p>
+      <p>
+        {result.amount} of token {result.tokenId} sent from {result.from} to{" "}
+        {result.to}
+      </p>
+      <CodeValue label="Transaction ID" value={result.transactionId} />
+    </Callout>
+  );
+}
+
 export default function TokensPage() {
   const { account } = useActiveAccount();
 
@@ -57,6 +90,16 @@ export default function TokensPage() {
   const [sending, setSending] = useState(false);
   const [transferError, setTransferError] = useState<string | null>(null);
   const [transferred, setTransferred] = useState<TransferTokenResult | null>(
+    null,
+  );
+
+  // Send a token held by the operator
+  const [operatorToInput, setOperatorToInput] = useState("");
+  const [operatorTokenInput, setOperatorTokenInput] = useState("");
+  const [operatorAmountInput, setOperatorAmountInput] = useState("1");
+  const [operatorSending, setOperatorSending] = useState(false);
+  const [operatorError, setOperatorError] = useState<string | null>(null);
+  const [operatorSent, setOperatorSent] = useState<TransferTokenResult | null>(
     null,
   );
 
@@ -168,6 +211,7 @@ export default function TokensPage() {
       // Pre-fill the next forms with the new token.
       setAssociateTokenInput(token.tokenId);
       setTransferTokenInput(token.tokenId);
+      setOperatorTokenInput(token.tokenId);
       // The new token is the newest: show the first page again.
       setListPage(1);
       setListVersion((version) => version + 1);
@@ -215,17 +259,9 @@ export default function TokensPage() {
     const tokenId = transferTokenInput.trim();
     const amount = Number(amountInput);
 
-    if (!ACCOUNT_ID_PATTERN.test(toAccountId)) {
-      setTransferError("Enter a recipient account ID like 0.0.123456.");
-      return;
-    }
-    if (!TOKEN_ID_PATTERN.test(tokenId)) {
-      setTransferError("Enter a token ID like 0.0.123456.");
-      return;
-    }
-    // The backend requires an integer of at least 1.
-    if (amountInput.trim() === "" || !Number.isInteger(amount) || amount < 1) {
-      setTransferError("Enter a whole amount, at least 1.");
+    const invalid = checkTransfer(toAccountId, tokenId, amountInput);
+    if (invalid) {
+      setTransferError(invalid);
       return;
     }
 
@@ -250,6 +286,34 @@ export default function TokensPage() {
     }
   }
 
+  async function handleOperatorSend(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const toAccountId = operatorToInput.trim();
+    const tokenId = operatorTokenInput.trim();
+    const amount = Number(operatorAmountInput);
+
+    const invalid = checkTransfer(toAccountId, tokenId, operatorAmountInput);
+    if (invalid) {
+      setOperatorError(invalid);
+      return;
+    }
+
+    setOperatorSending(true);
+    setOperatorError(null);
+    setOperatorSent(null);
+    try {
+      // No sender and no key: the backend has Vault sign for the operator.
+      setOperatorSent(await transferToken({ toAccountId, tokenId, amount }));
+      // The active account may be the recipient.
+      setHoldingsVersion((version) => version + 1);
+    } catch (caught) {
+      setOperatorError(getErrorMessage(caught));
+    } finally {
+      setOperatorSending(false);
+    }
+  }
+
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-10 px-6 py-10">
       <PageHeader
@@ -260,7 +324,7 @@ export default function TokensPage() {
       <PanelList>
         <Panel
           title="Create a token"
-          description="The new tokens are held by the operator account of the backend. To send them to another account, activate the operator account on the Accounts page."
+          description="The new tokens are held by the operator account of the backend. To send them to another account, use “Send the operator's tokens” below."
         >
           <WriterOnly>
             <form onSubmit={handleCreate} className="flex flex-col gap-4">
@@ -460,19 +524,49 @@ export default function TokensPage() {
 
           {transferError && <Callout tone="danger">{transferError}</Callout>}
 
-          {transferred && (
-            <Callout tone="success">
-              <p>Status: {transferred.status}</p>
-              <p>
-                {transferred.amount} of token {transferred.tokenId} sent from{" "}
-                {transferred.from} to {transferred.to}
-              </p>
-              <CodeValue
-                label="Transaction ID"
-                value={transferred.transactionId}
-              />
-            </Callout>
-          )}
+          {transferred && <TransferResult result={transferred} />}
+        </Panel>
+
+        <Panel
+          title="Send the operator's tokens"
+          description="No key to enter: the backend signs for the operator with Vault. The recipient must be associated with the token first."
+        >
+          <WriterOnly>
+            <form onSubmit={handleOperatorSend} className="flex flex-col gap-4">
+              <Field label="Recipient account ID">
+                <Input
+                  value={operatorToInput}
+                  onChange={(event) => setOperatorToInput(event.target.value)}
+                  placeholder="0.0.123456"
+                />
+              </Field>
+              <Field label="Token ID">
+                <Input
+                  value={operatorTokenInput}
+                  onChange={(event) =>
+                    setOperatorTokenInput(event.target.value)
+                  }
+                  placeholder="0.0.123456"
+                />
+              </Field>
+              <Field label="Amount in units (whole number, at least 1)">
+                <Input
+                  value={operatorAmountInput}
+                  onChange={(event) =>
+                    setOperatorAmountInput(event.target.value)
+                  }
+                  inputMode="numeric"
+                />
+              </Field>
+              <Button type="submit" disabled={operatorSending}>
+                {operatorSending ? "Sending..." : "Send"}
+              </Button>
+            </form>
+          </WriterOnly>
+
+          {operatorError && <Callout tone="danger">{operatorError}</Callout>}
+
+          {operatorSent && <TransferResult result={operatorSent} />}
         </Panel>
       </PanelList>
     </main>
