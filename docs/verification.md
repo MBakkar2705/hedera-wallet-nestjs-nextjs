@@ -271,6 +271,7 @@ The checks were made from 2026-12-30 to 2027-01-01, on the same machine, with Va
 | 12.78 | Vault sealed | `docker compose restart vault`, a look-up, the unseal, the same look-up | Observed. The page showed `Vault is sealed or unavailable`. After the unseal, the look-up worked without a restart of the backend |
 | 12.79 | The Compose stack | `docker compose up -d --build`, then a look-up, a topic with a message, and a token | Observed. All worked, with the backend reaching Vault at `vault:8200` |
 | 12.80 | Tokens and HBAR | Association of an account; tokens sent from the operator, then from that account; 1 HBAR sent from that account | Observed. All four gave `SUCCESS`. No key of the operator was typed. The operator paid the three transfers |
+| 12.81 | The CI with the changes of part 12f | Pull request #43, commit `d5f1cdc` | Observed (GitHub). The jobs `test`, `docker` and `stack` and the CodeQL analyses succeeded. Their logs were not read |
 
 ## Not tested
 
@@ -306,4 +307,3 @@ The checks were made from 2026-12-30 to 2027-01-01, on the same machine, with Va
 - The run of the CI for part 12c.
 - The first setup of Vault in one go from an empty clone, and the lines for `backend/.env` that the creation script prints (syntax checked only).
 - The revocation of a `secret_id`, and the content of the audit log of Vault.
-- The CI with the changes of part 12f.
